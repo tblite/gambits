@@ -1,0 +1,127 @@
+/* purification.cu */
+/* Routines for  purification includin  purification including purifier class */
+
+#include <stdio.h>
+#include <cstring>
+//#include "printmat.h" //DEBUG
+#include "purification_kernels.h"
+
+#include <cuda_runtime.h>
+#include "cublas_v2.h"
+
+namespace Purification
+{
+  namespace Purification_kernel
+  {
+  
+    // get block/grid dimensions (for GPU kernels)
+    // Number of threads in each thread block
+    int blockSize = THREADS_PER_BLOCK;
+  
+    /*
+    // cast vector from single to double precision
+    __global__  static  void CastMatrixSPToDP(const unsigned long long ntot, const float *MatIn, double *MatOut)
+    {
+      unsigned long long id = blockIdx.x*blockDim.x+threadIdx.x;
+      if(id < ntot) MatOut[id]=(double) MatIn[id]; //fast_float2double(MatIn[id]);
+      __syncthreads();
+    }
+    */
+
+
+    // GPU kernel to bring diagonal elements back into [0,1] range
+    __global__ static void ResetDiagonal(double* vecin,const unsigned long long ndim)
+    {
+      // get the global id and thread id (in vector)
+      unsigned long long id = blockIdx.x*blockDim.x+threadIdx.x;
+      //Each block gets its own copy in shared memory
+      if (id < ndim)
+      {
+          unsigned long long ii=id*ndim+id;    
+          vecin[ii]= (vecin[ii] > 1.0) ? 1.0 : vecin[ii]; 
+          vecin[ii]= (vecin[ii] < 0.0) ? 0.0 : vecin[ii];
+      }
+    }
+
+    // GPU kernel to bring diagonal elements back into [0,1] range
+    __global__ static void ResetDiagonal(float* vecin,const unsigned long long ndim)
+    {
+      // get the global id and thread id (in vector)
+      unsigned long long id = blockIdx.x*blockDim.x+threadIdx.x;
+      //Each block gets its own copy in shared memory
+      if (id < ndim)
+      {
+          unsigned long long ii=id*ndim+id;    
+          vecin[ii]= (vecin[ii] > 1.0f) ? 1.0f : vecin[ii]; 
+          vecin[ii]= (vecin[ii] < 0.0f) ? 0.0f : vecin[ii];
+      }
+    }
+
+
+    // extract diagonal of matrix on device and zero out afterwards
+    __global__ static void ExtractDiagonal(const unsigned long long ndim,double* diag,float* matrix)
+    {
+      // get the global id and thread id (in vector)
+      unsigned long long id = blockIdx.x*blockDim.x+threadIdx.x;
+      if (id < ndim)
+      {
+          diag[id]+=(double) matrix[id*ndim+id]; 
+          diag[id]= (diag[id] > 1.0) ? 1.0 : diag[id]; 
+          diag[id]= (diag[id] < 0.0) ? 0.0 : diag[id];
+          matrix[id*ndim+id]=0.0f;
+      }
+    }
+
+    // Mixed precision update diagonal case - gets correction from cubically scaling term and also resets diagonal matrix to [0,1] range
+    void UpdateDiagonalMixedGPU(const unsigned long long n,double *d_diag,float* d_matrix,const int gridSize)
+    {
+
+      // retrieve correction to diagonal from off*off & zero the diagonal of sp matrix
+      ExtractDiagonal<<<gridSize,blockSize>>>(n,d_diag,d_matrix); 
+    }
+    
+    // double precision update diagonal - resets diagonal matrix to [0,1] range
+    void UpdateDiagonalGPU(const unsigned long long n,double *d_matrix,const int gridSize)
+    {
+
+      // retrieve correction to diagonal from off*off & zero the diagonal of sp matrix
+      ResetDiagonal<<<gridSize,blockSize>>>(d_matrix,n); 
+    }
+    // single precision update diagonal - resets diagonal matrix to [0,1] range
+    void UpdateDiagonalGPU(const unsigned long long n,float* d_matrix,const int gridSize)
+    {
+
+      // retrieve correction to diagonal from off*off & zero the diagonal of sp matrix
+      ResetDiagonal<<<gridSize,blockSize>>>(d_matrix,n);
+    }
+
+
+    // computes 0.25(D1*D2 + D1^T*D2 + D1*D2^T + D1^T*D2^T) \approx d1*d2+ 0.5*(d1*A2+A2*d1) + 0.5*(d2*A1+A1*d2) 
+    // symmetrization enforces symmetric matrices as output 
+    // miniscules denote diagonal matrices, A's full matrix without diagonal
+    void SymmetrizedON2ScalingProductGPU(const unsigned long long n,const double* d_diag1, const float* d_matrix1,
+                               const double* d_diag2, const float* d_matrix2, double* d_diag_out, float *d_matrix_out, const int gridSize)
+    {
+      
+      // diagonal * diagonal 
+      //ElementWiseProduct<<<gridSize,blockSize>>>(n,d_diag1,d_diag2,d_diag_out);
+
+      dim3 nThreadsPerBlock(blockSize,1);
+      dim3 nBlocksPerGrid(ceil((double)(n)/double(blockSize)),n);
+      // diagonal * offdiagonal 
+      if(d_diag1 == d_diag2 && d_matrix1 == d_matrix2) 
+      {
+        double two=2.0;
+        //SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed<<<nBlocksPerGrid,nThreadsPerBlock>>>(n,two,d_diag1,d_matrix1,d_matrix_out);
+      } else {
+        double one=1.0;
+        //SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed<<<nBlocksPerGrid,nThreadsPerBlock>>>(n,one,d_diag1,d_matrix2,d_matrix_out);       
+        //SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed<<<nBlocksPerGrid,nThreadsPerBlock>>>(n,one,d_diag2,d_matrix1,d_matrix_out); 
+      }
+      //SymmetrizeMatrix<<<nBlocksPerGrid,nThreadsPerBlock>>>(n,d_matrix_out);
+
+    }
+
+
+  } // namespace Purification_kernel
+} // namespace Purification

@@ -1,0 +1,211 @@
+/* \file    purification.cpp */
+/* \brief   Class and helper functions for density matrix purification
+ * \details This file contains the density matrix purification class 
+ *          and helper functions (turn Fock matrix into a density matrix 
+ *          guess. 
+ *          It can perform the purification on the CPU and GPU (single and double precision).
+ * \author  Christoph Bannwarth
+ * \date    22/05/2020
+ *
+ */
+
+#include "purification.h"
+
+#include "purification_kernels.h"
+#include "purifier_class.hpp"
+
+#include "tcgmblas_wrap.hpp"
+
+#include <stdio.h>
+#include <cstring>
+
+#include <algorithm>
+
+/// \namespace Purification 
+/// \brief Purification routines
+namespace Purification
+{
+  
+  //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      
+  //     purification wrapper: prepares initial guess for P, such that 
+  //                           FP - PF =0 and invokes purification scheme
+  //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc     
+  void PurifyFock(const size_t nmo, const  double ElNum, const double thrPP, const double* Fock, double* Dens, const int PurificationType,const int PurificationMode,const int PurificationPrecision) 
+  {
+    const size_t maxit=200; 
+    // get guess for density by rescaling Fock spectrum using Gershgorin's disc theorem
+    // get estimates 
+    double EFermi,Fmax,Fmin;
+    Shape smo(nmo, nmo);
+    GetBoundsGershgorin(nmo,Fock,EFermi,Fmax,Fmin);//done
+  
+    // this will use the estimated bounds and Fermi level to obtain a non-idempotent density matrix 
+    // using an approximate linear occupation function.    
+    // The guess is non-idempotent, but it fulfills the necessary [F,D]=0 requirement.
+    // We use the standard guess, as e.g., used by Niklasson et al. in J. Chem. Phys. 118, 8611 (2003).
+    GetDensityGuess(nmo,EFermi,Fmax,Fmin,ElNum,Fock,Dens);
+  
+    // use a canonical purification to obtain the density matrix
+    PurifyDensity(nmo,ElNum,thrPP,maxit,Dens,PurificationType,PurificationMode,PurificationPrecision);  
+  }
+
+  // small wrapper for purification/ creates Purifier object
+  void PurifyDensity(const size_t nmo, const  double ElNum, const double thrPP, const int maxit, double* Dens,const int PurificationType,const int PurificationMode,const int PurificationPrecision)
+  {
+    if (PurificationType != PURIFICATION_TYPE_TRS4 &&
+	PurificationType != PURIFICATION_TYPE_TC2 ) {
+      //DIE("Incorrect purification method.");
+    }
+
+    int ncycles = 0;
+    int igpu = PurificationMode;
+    if (PurificationPrecision == PURIFICATION_PRECISION_APPROX_FP64_ON2) {
+      igpu=PURIFICATION_RUN_CPU;
+    }
+
+    int iprec = PurificationPrecision;
+    if (PurificationMode == PURIFICATION_RUN_DEFAULT && nmo < 200 ) {
+      iprec=PURIFICATION_PRECISION_FP64;
+      igpu=PURIFICATION_RUN_CPU;
+    }
+    int io=PURIFICATION_IO_HOST_FP64; // not made flexible, yet 
+    Matrix<double> D(Shape(nmo,nmo),Dens, false);
+    // create purification object
+    DensityPurifier p(nmo,D,PurificationType,iprec,igpu,io);
+    //purify
+    int nmatmul=p.Purify(ElNum,thrPP,maxit);
+    
+  }
+  
+  //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      
+  // This estimates the max and min eigenvalues of matrix H using 
+  // Gershgorin's circle theorem 
+  // additionally the estimate for the chemical potential is provided 
+  // via mu=tr(H)/N
+  //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      
+  // \param[in]   n   : dimension
+  // \param[in]   H   : Fock matrix
+  // \param[out] cpot : chemical potential
+  // \param[out] hmax : estimated maximum eigenvalue
+  // \param[out] hmin : estimated minimum eigenvalue
+  void GetBoundsGershgorin(const size_t n, const double* H, double& cpot, double& hmax, double& hmin)
+  {
+    // set initial values  to something large
+    hmin=9.0e50;
+    hmax=-9.0e50;
+    cpot=0.0e0;
+
+    Matrix<double> Fock(Shape(n,n),H);
+
+    Vector<double> diag_ = Fock.get_diagonal();
+    cpot = diag_.sum();
+
+    Vector<double> off_diag_(diag_.size(), 0.0);
+    // chemical potential
+    for( size_t i = 0 ; i < n ; i++)
+    {
+      for(size_t j = 0; j < n; j++)
+      {
+        if (i == j)
+        {
+            continue;
+        }
+        else
+        {
+            off_diag_[i] += fabs(Fock(i,j));
+        }
+      }
+    }
+
+    cpuBLAS::AddVectors(-1.0, off_diag_, diag_);
+    hmin = *std::min_element(diag_.begin(), diag_.end());
+
+    cpuBLAS::AddVectors(2.0, off_diag_, diag_);
+    hmax = *std::max_element(diag_.begin(), diag_.end());
+
+    double nfloat=(double) n;
+    cpot/=nfloat; // estimate of chemical potential
+  }
+
+  //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      
+  //     initial guess, such that 
+  //     FP - PF =0
+  //     The polynomials of P, which occur during purification, preserve that 
+  //     property of the density matrix, while becoming more pure (or idempotent)
+  //     we use the guess  from 10.1063/1.4943213
+  //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      
+  // \param[in]   nmo   : ndim
+  // \param[in]  EFermi : Fermi level
+  // \param[in]  Fmax   : maximum eigenvalue of F
+  // \param[in]  Fmin   : minimum eigenvalue of F
+  // \param[in]  Fock   : Fock matrix
+  // \param[out] Dens   : density matrix guess
+  void GetDensityGuess(const size_t nmo, const double EFermi, const double Fmax, const double Fmin, const double elnum, const double* Fock, double* Dens)
+  {
+        double nfloat=(double)  nmo; 
+  // --- get rescaling factors b1 and b2
+        double b1=elnum/nfloat;
+        double tmp1=Fmax-EFermi;
+        double tmp2=EFermi-Fmin;
+        tmp1=b1/(tmp1+1.0e-12);
+        tmp2=(1.0-b1)/(tmp2+1.0e-12);
+        double b2=(tmp1 < tmp2) ? tmp1 : tmp2; 
+        b2+=1.0e-12;
+  // --- inital density matrix  -> renormed, reversed Fock matrix
+  //    P0 = b1 * I + b2 * (mu * I - H )
+        tmp1=b1/b2;
+        // copy Fock
+        cpuBLAS::CopyVectors(nmo*nmo,Fock,Dens);
+
+        tmp1+=EFermi;
+        Matrix<double> D(Shape(nmo,nmo),Dens, false);
+        // now add diagonal shift term
+        for(size_t i=0; i < nmo ; i++) 
+        {
+          D(i,i)-=tmp1;
+        }
+        // this is b2*(tmp1*I  + EFermi*I  -  H), with b1 = b2*tmp1 - with sign inversal;
+        cpuBLAS::ScaleVector(-1.0*b2,D);
+  }
+
+  //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      
+  //     initial guess as above, but in the AO basis, such that 
+  //     FDS - SDF =0
+  //     requires overlap as input and does Gershgorin estimate internally
+  //     we use the guess  from 10.1063/1.4943213
+  //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      
+  // \param[in]   nao   : ndim
+  // \param[in]  Fock   : Fock matrix (nonorthogonal AO basis)
+  // \param[in]  Ovlp   : Overlap matrix (nonorthogonal AO basis)
+  // \param[out] Dens   : density matrix guess (nonorthogonal AO basis)
+  void GetDensityGuessAO(const size_t nao, const double elnum, const double* Fock, const double *Ovlp, double* Dens)
+  {
+    double EFermi,Fmax,Fmin;
+    EFermi=Fmax=Fmin=0.0;
+    GetBoundsGershgorin(nao,Fock,EFermi,Fmax,Fmin);
+    const size_t n2=nao*nao;
+    double nfloat=(double)  nao; 
+    // --- get rescaling factors b1 and b2
+    double b1=elnum/nfloat;
+    double tmp1=Fmax-EFermi;
+    double tmp2=EFermi-Fmin;
+    tmp1=b1/(tmp1+1.0e-12);
+    tmp2=(1.0-b1)/(tmp2+1.0e-12);
+    double b2=(tmp1 < tmp2) ? tmp1 : tmp2; 
+    b2+=1.0e-12;
+    // --- inital density matrix  -> renormed, reversed Fock matrix
+    //    P0 = b1 * I + b2 * (mu * I - H )
+    tmp1=b1/b2;
+    // copy Fock 
+    cpuBLAS::CopyVectors(n2,Fock,1,Dens,1);
+    tmp1+=EFermi;
+    tmp1*=(-1.0);
+    // now add diagonal shift term in nonorthogonal AO basis
+    cpuBLAS::AddVectors(n2,tmp1,Ovlp,1,Dens,1);
+    // this is b2*(tmp1*I  + EFermi*I  -  H), with b1 = b2*tmp1 - with sign inversal;
+    cpuBLAS::ScaleVector(n2,-1.0*b2,Dens,1);  
+  }
+
+  
+} // namespace Purification
+
