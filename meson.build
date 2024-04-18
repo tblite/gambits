@@ -1,5 +1,5 @@
 project(
-  'tc-gpu-purification',
+  'tc-purification',
   'c',
   'cpp',
   'cuda', 
@@ -34,7 +34,7 @@ subdir('src')
 
 #lib_deps += [dependency('boost'), dependency('cuda', version : '>=10', modules : ['cublas'])]
 # Library target
-tc_gpu_purification_lib = library(
+tc_purification_lib = library(
   meson.project_name(),
   sources: srcs,
   #version: meson.project_version(),
@@ -42,7 +42,7 @@ tc_gpu_purification_lib = library(
   include_directories: inc_dirs,
   install: install,
 )
-tc_gpu_purification_dep = declare_dependency(
+tc_purification_dep = declare_dependency(
   link_with: tc_gpu_purification_lib,
   include_directories: inc_dirs,
   dependencies: lib_deps,
