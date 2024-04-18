@@ -15,8 +15,8 @@
 
 #ifndef PURIFICATION_H_
 #define PURIFICATION_H_
-
-#include <cublas_v2.h>
+#include <cstddef>
+typedef std::size_t size_t;
 
 // 2nd order or 4th order purification
 #define PURIFICATION_TYPE_NONE 0 // noe - use diag in SCF
