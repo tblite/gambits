@@ -20,8 +20,12 @@ namespace Purification
         tracePP_ = 0.0;
 
         // gemm on GPU introduces noise and causes symmetry breaking - use symm for now (we could also symmetrize)
+        //P_.print();
         gpuBLAS::SymMatrixMatrixProduct(cudart_, lcu_, 1.0, P_, P_, 0.0, P2_);
         UpdateDiagonal(P2_);
+        P2_.copy2host(cudart_);
+        P2_.print();
+
         tracePP_ = ComputeTrace(P2_);
             
         timer_.pop();
