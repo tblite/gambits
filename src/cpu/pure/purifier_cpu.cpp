@@ -8,7 +8,6 @@ namespace Purification
     DensityPurifierBase{ndim, M, trs4}, 
     P_{Shape(ndim, ndim), 0.0}, P2_{Shape(ndim, ndim), 0.0}
       {
-        gridSize_ = cudart_.gridSize(ndim, 2);
         for (size_t i = 0 ; i < n2_ ; i++)
         {
           P_.data()[i] = (T)P_fp64_.data()[i];

@@ -10,7 +10,7 @@ namespace Purification
 
     traceP_=0.0;
     for(size_t i = 0 ; i < n_ ; i++)
-        traceP+=P_(i,i);
+        traceP_+=P_(i,i);
     
     return traceP_; 
   }
