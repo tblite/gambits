@@ -98,8 +98,10 @@ namespace Purification
 
             // mixed precision on GPU
             if (precision_ == PURIFICATION_PRECISION_MIXED)
-            {
+            {   
+                
                 gpuBLAS::SymMatrixMatrixProduct(cudart_ ,lcu_, 1.0, P_fp32_, P_fp32_, 0.0, P2_fp32_); 
+                printf("Failing after this one?");
                 Purification_kernel::SymmetrizedON2ScalingProductGPU(n_, Pdiag_fp64_.gpu_data(), P_fp32_.gpu_data(),
                  Pdiag_fp64_.gpu_data(), P_fp32_.gpu_data(), P2diag_fp64_.gpu_data(), P2_fp32_.gpu_data(), gridSize_);
                 // update diagonal

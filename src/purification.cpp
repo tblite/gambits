@@ -15,11 +15,13 @@
 #include "purifier_class.hpp"
 
 #include "tcgmblas_wrap.hpp"
+#include "gpu/purifier_gpu.hpp"
 
 #include <stdio.h>
 #include <cstring>
 
 #include <algorithm>
+
 
 /// \namespace Purification 
 /// \brief Purification routines
@@ -50,12 +52,21 @@ namespace Purification
   }
 
   // small wrapper for purification/ creates Purifier object
-  void PurifyDensity(const size_t nmo, const  double ElNum, const double thrPP, const int maxit, double* Dens,const int PurificationType,const int PurificationMode,const int PurificationPrecision)
+  void PurifyDensity(const size_t nmo, const  double ElNum, const double thrPP, const size_t maxit, double* Dens,const int PurificationType,const int PurificationMode,const int PurificationPrecision)
   {
-    if (PurificationType != PURIFICATION_TYPE_TRS4 &&
-	PurificationType != PURIFICATION_TYPE_TC2 ) {
-      //DIE("Incorrect purification method.");
+    bool trs4;
+    if (PurificationType == PURIFICATION_TYPE_TRS4)
+      trs4 = true;
+    else if (PurificationType == PURIFICATION_TYPE_TC2 )
+      trs4 = false;
+    else 
+    {
+      printf("Incorrect purification method.");
+      printf("%i",PurificationType);
     }
+    
+
+    printf("Number of electrons: %f \n", ElNum);
 
     int ncycles = 0;
     int igpu = PurificationMode;
@@ -69,11 +80,39 @@ namespace Purification
       igpu=PURIFICATION_RUN_CPU;
     }
     int io=PURIFICATION_IO_HOST_FP64; // not made flexible, yet 
-    Matrix<double> D(Shape(nmo,nmo),Dens, false);
+    if (igpu == PURIFICATION_RUN_GPU)
+    {
+      DensityPurifierBase* p;
+      if (PurificationPrecision == PURIFICATION_PRECISION_FP64)
+      {
+        p = new DensityPurifierGPU<double>(nmo, Dens, trs4);
+        
+      }      
+      else if (PurificationPrecision == PURIFICATION_PRECISION_FP32)
+      {
+        p = new DensityPurifierGPU<float>(nmo, Dens, trs4);
+      }
+      else if (PurificationPrecision == PURIFICATION_PRECISION_MIXED)
+      {
+        p = new DensityPurifierGPU<double>(nmo, Dens, trs4);
+      }
+      
+
+      if (trs4)
+        p->PurifyTrs4(ElNum, thrPP, (int) maxit);
+      else
+        p->PurifyTc2(ElNum, thrPP, (int) maxit);
+      
+      delete p;
+    }
+    else
+    {
     // create purification object
-    DensityPurifier p(nmo,D,PurificationType,iprec,igpu,io);
+    DensityPurifier p(nmo,Dens,PurificationType,iprec,igpu,io);
     //purify
     int nmatmul=p.Purify(ElNum,thrPP,maxit);
+    //cpuBLAS::ScaleVector(2.0,P);
+    }
     
   }
   

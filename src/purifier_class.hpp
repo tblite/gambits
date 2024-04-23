@@ -8,7 +8,7 @@ namespace Purification
 {
 class DensityPurifier
   {
-    private:
+    protected:
       int dogpu_;             // are we using GPUs? 0: no, 1
       int io_precision_;      // single (fp32) = 1 ; double (fp64) = 2
       int io_density_;        // is the density, which is passed gcout, on the host or on the device (0 = host (default), 1= device)
@@ -20,14 +20,19 @@ class DensityPurifier
       // dimensions
       size_t n_; 
       size_t n2_;
+      bool IsPP_ = false,IsP3_=false,IsP4_=false,IsGamma_=false;
+      double traceP_ = 0 ,tracePP_ = 0 ,traceP3_ = 0,traceP4_ = 0,traceF_ = 0,traceG_ = 0;
+      Matrix<double> P_fp64_; 
+      
+      
       int gridSize_; // used to collect the trace on GPU
       CudaRuntime cudart_;
       // routines to keep track if polynomials or gamma has been computed in the current iteration already
       // this is intended to improve efficiency (avoid matrix multiplies) 
-      bool IsPP_ = false,IsP3_=false,IsP4_=false,IsGamma_=false;
+      
   
       // traces
-      double traceP_ = 0 ,tracePP_ = 0 ,traceP3_ = 0,traceP4_ = 0,traceF_ = 0,traceG_ = 0;
+      
       
       Vector<double> trace_;// host & device storage for matrix trace cumulants    
       // gamma for the 4th order polynomial update
@@ -42,7 +47,7 @@ class DensityPurifier
 
       // host variables
       // double precision
-      Matrix<double> P_fp64_; // density (on CPU)
+      // density (on CPU)
       // Matrices to intermediates (CPU)
       Matrix<double> P2_fp64_;
       Matrix<double> P3_fp64_;
@@ -83,7 +88,7 @@ class DensityPurifier
       /// \fn double GetTraceP(); 
       /// \brief Get trace of current P
       /////////////////////////////////////////////////
-      double GetTraceP();              
+      virtual double GetTraceP();              
 
       /////////////////////////////////////////////////
       /// \fn double GetGamma(const double)
@@ -203,7 +208,7 @@ class DensityPurifier
       /// \param[in] dogpu    : use  GPU or not
       /// \param[in] io       : where is the density come from (is memory on host or on device?)
       /////////////////////////////////////////////////
-      DensityPurifier(const size_t,Matrix<double>&,const int ipuri=PURIFICATION_TYPE_TC2, 
+      DensityPurifier(const size_t ndim, double* M,const int ipuri=PURIFICATION_TYPE_TC2, 
                       const int prec=PURIFICATION_PRECISION_FP64, 
                       const int dogpu=PURIFICATION_RUN_DEFAULT,
                       const int io=PURIFICATION_IO_HOST_FP64);
@@ -221,9 +226,12 @@ class DensityPurifier
       /// \param[in] ElNum : electron number
       /// \param[in] thre_idempotency : convergence criterion for idempotency
       /// \param[in] maxit : maximum number of iterations
-      int Purify(const double ElNum,const double thre_idempotency=1.e-4,const int maxit=200);
+      int Purify(const double ElNum,const double thre_idempotency=1.e-4,const size_t maxit=200);
 
-      Matrix<double> getDensity() {return P_fp64_;};
+      Matrix<double> getDensity() {
+        if (P_fp64_.alloc_on_device()) 
+        P_fp64_.copy2host(cudart_);
+        return P_fp64_;};
   };
 
 }

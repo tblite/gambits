@@ -27,22 +27,42 @@ namespace Purification
   double DensityPurifier::ComputeTrace(const Matrix<double>& Matrix) 
   {
     double trace=0.0;
+    if(dogpu_==PURIFICATION_RUN_CPU)
+    {
     for(size_t i = 0 ; i < n_ ; i++)
         trace+=Matrix(i,i);
+    }
+    else 
+    {
+      trace = gpuBLAS::ComputeTrace(cudart_, Matrix);
+    }
     return trace;
   }
 
   double DensityPurifier::ComputeTrace(const Matrix<float>& Matrix) 
   {
     double trace=0.0;
-
+    if(dogpu_==PURIFICATION_RUN_CPU)
+    {
     for(size_t i = 0; i < n_ ; i++)
         trace+=(double)Matrix(i,i);
+    }
+    else
+    {
+      trace = gpuBLAS::ComputeTrace(cudart_, Matrix);
+    }
     return trace;
   }
 
   double DensityPurifier::ComputeTrace(const Vector<double>& diag) 
-  {
-    return diag.sum();
+  { 
+    if(dogpu_==PURIFICATION_RUN_CPU)
+    {
+      return diag.sum();
+    }
+    else
+    {
+      return gpuBLAS::ComputeTrace(cudart_, diag);
+    }
   }
 }

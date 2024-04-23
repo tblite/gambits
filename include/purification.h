@@ -72,7 +72,7 @@ namespace Purification
   /// \param[in] PurificationMode : run on CPU, GPU or decide depending on size (default)
   /// \param[in] PurificationPrecision : single, double or mixed
   /////////////////////////////////////////////////
-  void PurifyFock(const size_t nmo, 
+  extern "C" void PurifyFock(const size_t nmo, 
                   const double ElNum, 
                   const double thrPP, 
                   const double* Fock, 
@@ -93,7 +93,7 @@ namespace Purification
   /// \param[out] hmax            : maximum Fock eigenvalue estimate
   /// \param[out] hmin            : minimum Fock eigenvalue estimate
   /////////////////////////////////////////////////
-  void GetBoundsGershgorin(const size_t n, 
+  extern "C" void GetBoundsGershgorin(const size_t n, 
                            const double* H, 
                            double& cpot, 
                            double& hmax, 
@@ -113,7 +113,7 @@ namespace Purification
   /// \param[in] elnum           : electron number contained in the density matrix
   /// \param[out] Dens           : density matrix guess
   /////////////////////////////////////////////////
-  void GetDensityGuess(const size_t nmo, 
+  extern "C" void GetDensityGuess(const size_t nmo, 
                        const double EFermi, 
                        const double Fmax, 
                        const double Fmin, 
@@ -132,7 +132,7 @@ namespace Purification
   /// \param[in] Ovlp            : Overlap matrix
   /// \param[out] Dens           : density matrix guess (nonorthogonal basis)
   /////////////////////////////////////////////////
-  void GetDensityGuessAO(const size_t nao, 
+  extern "C" void GetDensityGuessAO(const size_t nao, 
                          const double elnum, 
                          const double* Fock, 
                          const double *Ovlp, 
@@ -151,10 +151,10 @@ namespace Purification
   /// \param[in] PurificationMode : run on CPU, GPU or decide depending on size (default)
   /// \param[in] PurificationPrecision : single, double or mixed
   /////////////////////////////////////////////////
-  void PurifyDensity(const size_t nmo, 
+  extern "C" void PurifyDensity(const size_t nmo, 
                      const  double ElNum, 
                      const double thrPP, 
-                     const int maxit, 
+                     const size_t maxit, 
                      double* Dens,
                      const int PurificationType=PURIFICATION_TYPE_TC2,
                      const int PurificationMode=PURIFICATION_RUN_DEFAULT,

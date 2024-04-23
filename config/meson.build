@@ -95,6 +95,12 @@ else
   lib_deps += blas_dep
 endif
 
+nv = meson.get_compiler('cuda')
+cudart = nv.find_library('cudart')
+lib_deps += cudart
+cublas = nv.find_library('cublas')
+lib_deps += cublas
+
 
 tcgmblas_dep = dependency(
   'tcgm-c-blas',

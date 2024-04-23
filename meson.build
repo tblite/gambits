@@ -43,7 +43,7 @@ tc_purification_lib = library(
   install: install,
 )
 tc_purification_dep = declare_dependency(
-  link_with: tc_gpu_purification_lib,
+  link_with: tc_purification_lib,
   include_directories: inc_dirs,
   dependencies: lib_deps,
   variables: {'includedir': meson.current_source_dir() / 'include'},  

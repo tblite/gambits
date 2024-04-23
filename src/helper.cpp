@@ -147,11 +147,11 @@ namespace Purification
         if (dogpu_ == PURIFICATION_RUN_CPU)
         {
             if (precision_ == PURIFICATION_PRECISION_FP64 || precision_ == PURIFICATION_PRECISION_APPROX_FP64_ON2)
-                Raise2<Matrix<double>>(P_fp64_,P2_fp64_,P3_fp64_,P4_fp64_,trs4,cudart_);   
+                Raise2<Matrix<double>>(P_fp64_,P2_fp64_,P3_fp64_,P4_fp64_,trs4);   
             if (precision_ == PURIFICATION_PRECISION_FP32 || precision_ == PURIFICATION_PRECISION_MIXED)
-                Raise2<Matrix<float>>(P_fp32_,P2_fp32_,P3_fp32_,P4_fp32_,trs4,cudart_);
+                Raise2<Matrix<float>>(P_fp32_,P2_fp32_,P3_fp32_,P4_fp32_,trs4);
             if (precision_ == PURIFICATION_PRECISION_MIXED)
-                Raise2<Vector<double>>(Pdiag_fp64_, P2diag_fp64_,P3diag_fp64_, P4diag_fp64_,trs4,cudart_);
+                Raise2<Vector<double>>(Pdiag_fp64_, P2diag_fp64_,P3diag_fp64_, P4diag_fp64_,trs4);
         } // endif CPU
 
         // GPU
