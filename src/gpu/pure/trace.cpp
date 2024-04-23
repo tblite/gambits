@@ -9,7 +9,7 @@ namespace Purification
   { 
 
     traceP_=0.0;
-    traceP_= gpuBLAS::ComputeTrace(cudart_, P_fp64_);
+    traceP_= gpuBLAS::ComputeTrace(cudart_, P_);
     return traceP_; 
   }
 

@@ -2,7 +2,7 @@
 #define TC_PURIFICATION_GPUCLASS_HPP
 
 #include "purification.h"
-#include "../base.hpp"
+#include "../../base.hpp"
 
 namespace Purification
 {
@@ -10,9 +10,14 @@ namespace Purification
 class DensityPurifierGPU : public DensityPurifierBase
   {
     protected:
-      
-      int gridSize_; // used to collect the trace on GPU
       CudaRuntime cudart_;
+       // used to collect the trace on GPU
+      
+      Matrix<T> P_;
+      Matrix<T> P2_;
+      Matrix<T> P3_;
+      Matrix<T> P4_;
+      int gridSize_;
       // routines to keep track if polynomials or gamma has been computed in the current iteration already
       // this is intended to improve efficiency (avoid matrix multiplies) 
 
@@ -24,10 +29,7 @@ class DensityPurifierGPU : public DensityPurifierBase
       // double precision
       // density (on CPU)
       // Matrices to intermediates (CPU)
-      Matrix<T> P_;
-      Matrix<T> P2_;
-      Matrix<T> P3_;
-      Matrix<T> P4_;
+      
 
 
     private:

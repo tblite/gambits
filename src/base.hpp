@@ -10,16 +10,20 @@ class DensityPurifierBase
   {
     protected:
       
-      GPUTimer timer_;
+      
 
       // dimensions
       size_t n_; 
       size_t n2_;
+      bool trs4_;
+      Matrix<double> P_fp64_;
+      
+      GPUTimer timer_;
+
       bool IsPP_ = false,IsP3_=false,IsP4_=false,IsGamma_=false;
       double traceP_ = 0 ,tracePP_ = 0 ,traceP3_ = 0,traceP4_ = 0,traceF_ = 0,traceG_ = 0;
-      Matrix<double> P_fp64_;
       double gamma_ = 0.0;
-      bool trs4_ = false;
+      
     
     public:
 
@@ -118,7 +122,7 @@ class DensityPurifierBase
       /// \param[in] dogpu    : use  GPU or not
       /// \param[in] io       : where is the density come from (is memory on host or on device?)
       /////////////////////////////////////////////////
-      DensityPurifierBase(const size_t ndim, double* M, bool trs4) : P_fp64_{Shape(ndim, ndim), M, false}, n_{ndim}, n2_{ndim*ndim}, trs4_{trs4} {};
+      DensityPurifierBase(const size_t ndim, double* M, bool trs4) :  n_{ndim}, n2_{ndim*ndim}, trs4_{trs4}, P_fp64_{Shape(ndim, ndim), M, false} {};
       virtual ~DensityPurifierBase() {};
 
   };

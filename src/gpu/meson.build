@@ -1,6 +1,6 @@
+subdir('mixed')
+subdir('pure')
+
 srcs += files(
-    'density_multiplies.cpp',
-    'helper.cpp',
-    'purifier_gpu.cpp',
-    'trace.cpp',
+    'purification_kernels.h',
 )

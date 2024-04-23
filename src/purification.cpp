@@ -10,12 +10,9 @@
  */
 
 #include "purification.h"
-
-#include "purification_kernels.h"
-#include "purifier_class.hpp"
-
-#include "tcgmblas_wrap.hpp"
-#include "gpu/purifier_gpu.hpp"
+#include "cpu/tcgmblas_wrap.hpp"
+#include "gpu/pure/purifier_gpu.hpp"
+#include "cpu/pure/purifier_cpu.hpp"
 
 #include <stdio.h>
 #include <cstring>
@@ -65,54 +62,85 @@ namespace Purification
       printf("%i",PurificationType);
     }
     
-
     printf("Number of electrons: %f \n", ElNum);
 
-    int ncycles = 0;
-    int igpu = PurificationMode;
-    if (PurificationPrecision == PURIFICATION_PRECISION_APPROX_FP64_ON2) {
-      igpu=PURIFICATION_RUN_CPU;
-    }
+    DensityPurifierBase* p;
 
-    int iprec = PurificationPrecision;
-    if (PurificationMode == PURIFICATION_RUN_DEFAULT && nmo < 200 ) {
-      iprec=PURIFICATION_PRECISION_FP64;
-      igpu=PURIFICATION_RUN_CPU;
-    }
-    int io=PURIFICATION_IO_HOST_FP64; // not made flexible, yet 
-    if (igpu == PURIFICATION_RUN_GPU)
+    int igpu; 
+
+    if (PurificationMode == PURIFICATION_RUN_DEFAULT)
     {
-      DensityPurifierBase* p;
-      if (PurificationPrecision == PURIFICATION_PRECISION_FP64)
-      {
-        p = new DensityPurifierGPU<double>(nmo, Dens, trs4);
-        
-      }      
-      else if (PurificationPrecision == PURIFICATION_PRECISION_FP32)
-      {
-        p = new DensityPurifierGPU<float>(nmo, Dens, trs4);
-      }
-      else if (PurificationPrecision == PURIFICATION_PRECISION_MIXED)
-      {
-        p = new DensityPurifierGPU<double>(nmo, Dens, trs4);
-      }
-      
-
-      if (trs4)
-        p->PurifyTrs4(ElNum, thrPP, (int) maxit);
+      if (nmo < 20)
+        igpu = PURIFICATION_RUN_CPU;
       else
-        p->PurifyTc2(ElNum, thrPP, (int) maxit);
-      
-      delete p;
+        igpu = PURIFICATION_RUN_GPU;
     }
     else
-    {
-    // create purification object
-    DensityPurifier p(nmo,Dens,PurificationType,iprec,igpu,io);
-    //purify
-    int nmatmul=p.Purify(ElNum,thrPP,maxit);
-    //cpuBLAS::ScaleVector(2.0,P);
-    }
+    igpu = PURIFICATION_RUN_DEFAULT;
+
+    switch (igpu)
+        {
+        case (PURIFICATION_RUN_CPU):
+            printf("| Purification run on CPU ");
+            
+        switch (PurificationPrecision)
+        {
+        case (PURIFICATION_PRECISION_FP32):
+            printf("(single precision) ");
+            p = new DensityPurifierCPU<float>(nmo, Dens, trs4);
+            break;
+        case (PURIFICATION_PRECISION_FP64):
+            printf("(double precision) ");
+            p = new DensityPurifierCPU<double>(nmo, Dens, trs4);
+            break;
+        case (PURIFICATION_PRECISION_MIXED):
+            printf("(double precision) ");
+            p = new DensityPurifierCPU<double>(nmo, Dens, trs4);
+            break;
+        case (PURIFICATION_PRECISION_APPROX_FP64_ON2):
+            printf("(approximate double precision with O(N^2) scaling) ");
+            p = new DensityPurifierCPU<double>(nmo, Dens, trs4);
+            break;
+        }
+        break;
+        case (PURIFICATION_RUN_GPU):
+            printf("| Purification run on GPU ");
+            switch (PurificationPrecision)
+        {
+        case (PURIFICATION_PRECISION_FP32):
+            printf("(single precision) ");
+            p = new DensityPurifierGPU<float>(nmo, Dens, trs4);
+            break;
+        case (PURIFICATION_PRECISION_FP64):
+            printf("(double precision) ");
+            p = new DensityPurifierGPU<double>(nmo, Dens, trs4);
+            break;
+        case (PURIFICATION_PRECISION_MIXED):
+            printf("(approximate double precision with O(N^2) scaling) ");
+            p = new DensityPurifierGPU<double>(nmo, Dens, trs4);
+            break;
+        }
+            break;
+          
+        }
+      
+      int nmatmul;
+
+      if (trs4)
+        nmatmul = p->PurifyTrs4(ElNum, thrPP, (int) maxit);
+      else
+        nmatmul = p->PurifyTc2(ElNum, thrPP, (int) maxit);
+      
+      if ((nmatmul) < maxit)
+        {
+            printf("| Density matrix purification finished after a total of %ld matrix multiplies\n", nmatmul);
+        }
+        else
+        {
+            printf("| Density matrix not purified within a total of %ld matrix multiplies\n", maxit);
+        }
+      
+      delete p;
     
   }
   

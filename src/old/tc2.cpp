@@ -1,4 +1,4 @@
-#include "base.hpp"
+#include "purifier_class.hpp"
 #include "tcgmblas_wrap.hpp"
 
 namespace Purification
@@ -10,7 +10,7 @@ namespace Purification
   // elnum : electron/occupation number to be enforced during canonical purification
   // thr   : convergece threshold
   // maxit : maximum number of iterations
-  int DensityPurifierBase::PurifyTc2(const double elnum, const double thr, const int maxit)
+  int DensityPurifier::PurifyTc2(const double elnum, const double thr, const int maxit)
   {
     if(n_ < 1) return 0;
   

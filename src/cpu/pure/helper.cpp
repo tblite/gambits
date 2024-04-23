@@ -1,6 +1,5 @@
-#include "purifier_gpu.hpp"
+#include "purifier_cpu.hpp"
 #include "../tcgmblas_wrap.hpp"
-#include "../purification_kernels.h"
 
 namespace Purification
 {
@@ -9,30 +8,33 @@ namespace Purification
     // compute trace of density mat - before doing that, make sure the diagonal density mat elements are within range
     // use GPU kernels to compute trace w/o pulling the entire mat back to the CPU
     template<typename T>
-    void DensityPurifierGPU<T>::UpdateDiagonal(Matrix<T> &mat)
+    void DensityPurifierCPU<T>::UpdateDiagonal(Matrix<T> &mat)
     {
-
-        mat.copy2device(cudart_);
-        Purification_kernel::UpdateDiagonalGPU(n_, mat.gpu_data(), gridSize_);
+        for (size_t i = 0; i < n_; i++)
+        {
+            // enforce that density mat (diagonal) remains well-behaved to prevent precision error
+            mat(i, i) = mat(i, i) > 1.0f ? 1.0f : mat(i, i);
+            mat(i, i) = mat(i, i) < 0.0f ? 0.0f : mat(i, i);
+        }
 
     }
 
 
     //  P=2.0d0*P-P2
     template<typename T>
-    double DensityPurifierGPU<T>::RaiseOccup2()
+    double DensityPurifierCPU<T>::RaiseOccup2()
     {
         // use cudaEvents for timings
         timer_.push("Raise Occupancy");
        
-        gpuBLAS::ScaleVector(cudart_, 2.0, P_);
-        gpuBLAS::AddVectors(cudart_, -1.0, P2_, P_);
+        cpuBLAS::ScaleVector(2.0, P_);
+        cpuBLAS::AddVectors(-1.0, P2_, P_);
         // save a multiply in next step, get for next iteration P*P from higher order poynomials
         if (trs4_)
         {
-            gpuBLAS::ScaleVector(cudart_, 4.0, P2_);
-            gpuBLAS::AddVectors(cudart_, -4.0, P3_, P2_);
-            gpuBLAS::AddVectors(cudart_, 1.0, P4_, P2_);
+            cpuBLAS::ScaleVector(4.0, P2_);
+            cpuBLAS::AddVectors(-4.0, P3_, P2_);
+            cpuBLAS::AddVectors(1.0, P4_, P2_);
         }
 
         // get timing
@@ -59,15 +61,15 @@ namespace Purification
 
     //  P=P2
     template<typename T>
-    double DensityPurifierGPU<T>::LowerOccup2()
+    double DensityPurifierCPU<T>::LowerOccup2()
     {
         // use cudaEvents for timings
         timer_.push("Lower Occupancy");
 
-        gpuBLAS::CopyVectors(cudart_, P2_, P_);
+        cpuBLAS::CopyVectors(P2_, P_);
         // save a multiply in next step, get for next iteration P*P from higher order poynomials
         if (trs4_)
-            gpuBLAS::CopyVectors(cudart_, P4_, P2_);
+            cpuBLAS::CopyVectors(P4_, P2_);
 
         // get timing
         timer_.pop();
@@ -90,11 +92,11 @@ namespace Purification
         return traceP_;
     }
 
-    template double DensityPurifierGPU<double>::LowerOccup2();
-    template double DensityPurifierGPU<float>::LowerOccup2();
-    template double DensityPurifierGPU<double>::RaiseOccup2();
-    template double DensityPurifierGPU<float>::RaiseOccup2();
-    template void DensityPurifierGPU<double>::UpdateDiagonal(Matrix<double>&);
-    template void DensityPurifierGPU<float>::UpdateDiagonal(Matrix<float>&);
+    template double DensityPurifierCPU<double>::LowerOccup2();
+    template double DensityPurifierCPU<float>::LowerOccup2();
+    template double DensityPurifierCPU<double>::RaiseOccup2();
+    template double DensityPurifierCPU<float>::RaiseOccup2();
+    template void DensityPurifierCPU<double>::UpdateDiagonal(Matrix<double>&);
+    template void DensityPurifierCPU<float>::UpdateDiagonal(Matrix<float>&);
 
 } // namespace Purification
