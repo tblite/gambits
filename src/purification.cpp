@@ -76,7 +76,7 @@ namespace Purification
         igpu = PURIFICATION_RUN_GPU;
     }
     else
-    igpu = PURIFICATION_RUN_DEFAULT;
+    igpu = PurificationMode;
 
     switch (igpu)
         {
@@ -123,7 +123,7 @@ namespace Purification
             break;
           
         }
-      
+      printf("\n");
       int nmatmul;
 
       if (trs4)
@@ -139,6 +139,8 @@ namespace Purification
         {
             printf("| Density matrix not purified within a total of %ld matrix multiplies\n", maxit);
         }
+
+      p->printTmings();
       
       delete p;
     

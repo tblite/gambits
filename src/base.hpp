@@ -56,7 +56,18 @@ class DensityPurifierBase
       /// \param[in] elnum : target electron number
       /////////////////////////////////////////////////
       double GetGamma(const double);   // get gamma
-    
+      
+      void printTmings()
+      {
+        std::vector<std::string> strings({"PP computation", "P^3 calculation", "P4 computation","Raise Occupancy","Lower Occupancy","Casting from FP32 to FP64","MixedStep TRS4"});
+        for (auto str : strings)
+        {
+            float t = timer_.get(str);
+            if (t < 0) continue;
+            std::cout << str << ":\t" << format_time(t) << std::endl;
+        };
+      }
+       
     protected:
       /////////////////////////////////////////////////
       /// \fn double GetTraceP(); 
