@@ -70,7 +70,7 @@ namespace Purification
 
     if (PurificationMode == PURIFICATION_RUN_DEFAULT)
     {
-      if (nmo < 20)
+      if (nmo < 40)
         igpu = PURIFICATION_RUN_CPU;
       else
         igpu = PURIFICATION_RUN_GPU;
@@ -124,7 +124,7 @@ namespace Purification
           
         }
       printf("\n");
-      int nmatmul;
+      int nmatmul = 0;
 
       if (trs4)
         nmatmul = p->PurifyTrs4(ElNum, thrPP, (int) maxit);
@@ -133,11 +133,11 @@ namespace Purification
       
       if ((nmatmul) < maxit)
         {
-            printf("| Density matrix purification finished after a total of %ld matrix multiplies\n", nmatmul);
+            printf("| Density matrix purification finished after a total of %d matrix multiplies\n", nmatmul);
         }
         else
         {
-            printf("| Density matrix not purified within a total of %ld matrix multiplies\n", maxit);
+            printf("| Density matrix not purified within a total of %d matrix multiplies\n", maxit);
         }
 
       p->printTmings();

@@ -18,7 +18,7 @@ class DensityPurifierBase
       bool trs4_;
       Matrix<double> P_fp64_;
       
-      GPUTimer timer_;
+      Timer* timer_;
 
       bool IsPP_ = false,IsP3_=false,IsP4_=false,IsGamma_=false;
       double traceP_ = 0 ,tracePP_ = 0 ,traceP3_ = 0,traceP4_ = 0,traceF_ = 0,traceG_ = 0;
@@ -59,10 +59,13 @@ class DensityPurifierBase
       
       void printTmings()
       {
-        std::vector<std::string> strings({"PP computation", "P^3 calculation", "P4 computation","Raise Occupancy","Lower Occupancy","Casting from FP32 to FP64","MixedStep TRS4"});
+        std::vector<std::string> strings({"PP computation", 
+        "P^3 calculation", "P4 computation","Raise Occupancy",
+        "Lower Occupancy","Casting from FP32 to FP64","MixedStep TRS4",
+        "Update Diagonal", "Compute Trace"});
         for (auto str : strings)
         {
-            float t = timer_.get(str);
+            float t = timer_->get(str);
             if (t < 0) continue;
             std::cout << str << ":\t" << format_time(t) << std::endl;
         };

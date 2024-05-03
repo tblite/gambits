@@ -14,18 +14,18 @@ namespace Purification
         }
         tracePP_ = 0.0;
         // use cudaEvents for timings
-        timer_.push("PP computation");
+        timer_->push("PP computation");
 
         tracePP_ = 0.0;
-
-        // gemm on GPU introduces noise and causes symmetry breaking - use symm for now (we could also symmetrize)
-        //P_.print();
+    
         cpuBLAS::SymMatrixMatrixProduct(lcu_, 1.0, P_, P_, 0.0, P2_);
+        timer_->push("Update Diagonal");    
         UpdateDiagonal(P2_);
+        timer_->pop();
+        timer_->push("Compute Trace");
         tracePP_ = ComputeTrace(P2_);
-            
-        timer_.pop();
-        //  printf("P*P time:  %11.3E [ms]\n",t_data);
+        timer_->pop();
+        timer_->pop();
         IsPP_ = true;
         
         return tracePP_;
@@ -47,14 +47,14 @@ namespace Purification
         }
         traceP3_ = 0.0;
         // use cudaEvents for timings
-        timer_.push("P^3 calculation.");
+        timer_->push("P^3 calculation.");
 
         cpuBLAS::SymMatrixMatrixProduct(lcu_, 1.0, P_, P2_, 0.0, P3_);
         UpdateDiagonal(P3_);
         traceP3_ = ComputeTrace(P3_);
 
         // get timing
-        timer_.pop();
+        timer_->pop();
         //  printf("P*P*P time:  %11.3E [ms]\n",t_data);
         IsP3_ = true;
         return traceP3_;
@@ -71,7 +71,7 @@ namespace Purification
             traceP4_ = this->GetPP();
         traceP4_ = 0.0;
         // use cudaEvents for timings
-        timer_.push("P^4 computation");
+        timer_->push("P^4 computation");
 
         
         // gemm on GPU introduces noise and causes symmetry breaking - use symm for now (we could also symmetrize)
@@ -81,7 +81,7 @@ namespace Purification
     
 
         // get timing
-        timer_.pop();
+        timer_->pop();
         //  printf("P*P*P time:  %11.3E [ms]\n",t_data);
         IsP4_ = true;
         return traceP4_;
@@ -99,7 +99,7 @@ namespace Purification
         double t4 = gamma_ - 3.0;
 
         // use cudaEvents for timings
-        timer_.push("MixedStep TRS4");    
+        timer_->push("MixedStep TRS4");    
  
         cpuBLAS::ScaleVector(0.0, P_);
         cpuBLAS::AddVectors(gamma_, P2_, P_);
@@ -108,7 +108,7 @@ namespace Purification
             
 
         // get timing
-        timer_.pop();
+        timer_->pop();
         // printf("TRS4 update time:  %11.3E [ms]\n",t_data);
 
         traceP_ = traceF_ + gamma_ * traceG_; // this should be exactly equal to the target electron number!
@@ -131,7 +131,7 @@ namespace Purification
         double t4 = gamma_ - 3.0;
 
         // use cudaEvents for timings
-        timer_.push("MixedStep TRS4");
+        timer_->push("MixedStep TRS4");
         const float t3_sp = (float)t3;
         const float t4_sp = (float)t4;
         const float gam_sp = (float)gamma_;       
@@ -143,7 +143,7 @@ namespace Purification
             
 
         // get timing
-        timer_.pop();
+        timer_->pop();
         // printf("TRS4 update time:  %11.3E [ms]\n",t_data);
 
         traceP_ = traceF_ + gamma_ * traceG_; // this should be exactly equal to the target electron number!

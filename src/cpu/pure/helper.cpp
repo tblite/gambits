@@ -25,7 +25,7 @@ namespace Purification
     double DensityPurifierCPU<T>::RaiseOccup2()
     {
         // use cudaEvents for timings
-        timer_.push("Raise Occupancy");
+        timer_->push("Raise Occupancy");
        
         cpuBLAS::ScaleVector(2.0, P_);
         cpuBLAS::AddVectors(-1.0, P2_, P_);
@@ -38,7 +38,7 @@ namespace Purification
         }
 
         // get timing
-        timer_.pop();
+        timer_->pop();
         // printf("Trace raising update time:  %11.3E [ms]\n",t_data);
 
         // set new trace
@@ -64,7 +64,7 @@ namespace Purification
     double DensityPurifierCPU<T>::LowerOccup2()
     {
         // use cudaEvents for timings
-        timer_.push("Lower Occupancy");
+        timer_->push("Lower Occupancy");
 
         cpuBLAS::CopyVectors(P2_, P_);
         // save a multiply in next step, get for next iteration P*P from higher order poynomials
@@ -72,7 +72,7 @@ namespace Purification
             cpuBLAS::CopyVectors(P4_, P2_);
 
         // get timing
-        timer_.pop();
+        timer_->pop();
         // printf("Trace lowering update time:  %11.3E [ms]\n",t_data);
 
         // copy over trace of P*P to P

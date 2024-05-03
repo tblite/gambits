@@ -5,10 +5,11 @@ namespace Purification
 {
     template<typename T>
     DensityPurifierGPU<T>::DensityPurifierGPU(const size_t ndim, double* M, bool trs4)  : 
-    DensityPurifierBase{ndim, M, trs4}, 
+    DensityPurifierBase{ndim, M, trs4},
     cudart_{ndim,6}, 
     P_{Shape(ndim, ndim), 0.0}, P2_{Shape(ndim, ndim), 0.0}
       {
+        timer_ = new CPUTimer();
         gridSize_ = cudart_.gridSize(ndim, 2);
         for (size_t i = 0 ; i < n2_ ; i++)
         {
@@ -33,6 +34,7 @@ namespace Purification
         {
           P_fp64_.data()[i] = (double)P_.data()[i];
         }
+        delete timer_;
     };
     template class  DensityPurifierGPU<double>;
     template class  DensityPurifierGPU<float>;
