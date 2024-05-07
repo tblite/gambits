@@ -3,20 +3,51 @@
 
 #include "purification.h"
 #include "tcgmblas_wrap.hpp"
+#include <string>
+#include <iostream>
+#include <stdexcept>
 
 namespace Purification
 {
+
+class Context
+{
+  public:
+    const size_t prlevel;
+    const int maxiter;
+    const double thrPP;
+  public:
+    void message(std::string str, bool new_line = true) 
+    {if (new_line) 
+      std::cout << str << std::endl;
+    else 
+     std::cout << str; 
+    }
+
+    void error(std::string str)
+    {
+      std::cerr << str << std::endl;
+      throw std::runtime_error(str);
+    }
+
+    Context(const size_t prlev, const size_t maxit, const double thrP) : 
+    prlevel{prlev}, maxiter{(int)maxit}, thrPP{thrP} {}; 
+    ~Context() {};
+};
+
 class DensityPurifierBase
   {
+    public:
+      Context* ctx;
+       
     protected:
-      
-      
-
       // dimensions
       size_t n_; 
       size_t n2_;
+      
       bool trs4_;
       Matrix<double> P_fp64_;
+      mutable Matrix<double> X_;
       
       Timer* timer_;
 
@@ -25,7 +56,7 @@ class DensityPurifierBase
       double gamma_ = 0.0;
       
     
-    public:
+    protected:
 
       // 4th order trace resetting (TRS4) algorithm : passes back the number of purification cycles
       /////////////////////////////////////////////////
@@ -56,22 +87,38 @@ class DensityPurifierBase
       /// \param[in] elnum : target electron number
       /////////////////////////////////////////////////
       double GetGamma(const double);   // get gamma
-      
-      void printTmings()
+
+    public:
+
+      int Purify(const double elnum) 
       {
-        std::vector<std::string> strings({"PP computation", 
-        "P^3 calculation", "P4 computation","Raise Occupancy",
-        "Lower Occupancy","Casting from FP32 to FP64","MixedStep TRS4",
-        "Update Diagonal", "Compute Trace"});
-        for (auto str : strings)
-        {
-            float t = timer_->get(str);
-            if (t < 0) continue;
-            std::cout << str << ":\t" << format_time(t) << std::endl;
-        };
+        if (trs4_)
+          return this->PurifyTrs4(elnum, ctx->thrPP, ctx->maxiter);
+        else
+          return this->PurifyTc2(elnum, ctx->thrPP, ctx->maxiter);
+      };
+
+      void TransformAO2MO(const Matrix<double>& F);
+
+      void virtual SetDensity(Matrix<double>& Dens) {P_fp64_ = std::move(Dens);};
+
+      void SetTransformation(const double* X) {X_ = Matrix<double>(Shape(n_,n_), X);};
+  
+      void printTimings()
+      {
+        timer_->print_entries();
       }
+
+      void AddEntryTimer(std::string str) {timer_->push(str);};
+
+      void StopTimer() {timer_->pop();};
+
+      Shape getShape() {return Shape(n_,n_);};
+      
        
     protected:
+
+    
       /////////////////////////////////////////////////
       /// \fn double GetTraceP(); 
       /// \brief Get trace of current P
@@ -136,10 +183,14 @@ class DensityPurifierBase
       /// \param[in] dogpu    : use  GPU or not
       /// \param[in] io       : where is the density come from (is memory on host or on device?)
       /////////////////////////////////////////////////
-      DensityPurifierBase(const size_t ndim, double* M, bool trs4) :  n_{ndim}, n2_{ndim*ndim}, trs4_{trs4}, P_fp64_{Shape(ndim, ndim), M, false} {};
+      DensityPurifierBase(const size_t ndim, bool trs4) :  n_{ndim}, n2_{ndim*ndim}, trs4_{trs4}, P_fp64_{Shape(ndim, ndim)}{};
       virtual ~DensityPurifierBase() {};
 
   };
+
+  void GetBoundsGershgorin(const Matrix<double>& Fock, double& cpot, double& hmax, double& hmin);
+
+  void GetDensityGuess(const double EFermi, const double Fmax, const double Fmin, const double elnum, const Matrix<double>& Fock, Matrix<double>& Dens);
 
 }
 #endif

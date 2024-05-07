@@ -116,8 +116,10 @@ class DensityPurifierGPU : public DensityPurifierBase
       /// \param[in] dogpu    : use  GPU or not
       /// \param[in] io       : where is the density come from (is memory on host or on device?)
       /////////////////////////////////////////////////
-      DensityPurifierGPU(const size_t ndim, double* M, bool trs4) ;
+      DensityPurifierGPU(const size_t ndim, bool trs4) ;
       ~DensityPurifierGPU() ;
+
+      void SetDensity(Matrix<double>& Dens) override;
   };
 
 }

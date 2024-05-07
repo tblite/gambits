@@ -14,18 +14,18 @@ namespace Purification
         }
         tracePP_ = 0.0;
         // use cudaEvents for timings
-        timer_->push("PP computation");
+        //timer_->push("PP computation");
 
         tracePP_ = 0.0;
     
         cpuBLAS::SymMatrixMatrixProduct(lcu_, 1.0, P_, P_, 0.0, P2_);
-        timer_->push("Update Diagonal");    
+        //timer_->push("Update Diagonal");    
         UpdateDiagonal(P2_);
-        timer_->pop();
-        timer_->push("Compute Trace");
+        //timer_->pop();
+        //timer_->push("Compute Trace");
         tracePP_ = ComputeTrace(P2_);
-        timer_->pop();
-        timer_->pop();
+        //timer_->pop();
+        //timer_->pop();
         IsPP_ = true;
         
         return tracePP_;

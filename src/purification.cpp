@@ -26,7 +26,7 @@ namespace Purification
 {
   
   //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      
-  //     purification wrapper: prepares initial guess for P, such that 
+  //     purification wrapper: prepares initial guess for ptr, such that 
   //                           FP - PF =0 and invokes purification scheme
   //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc     
   void PurifyFock(const size_t nmo, const  double ElNum, const double thrPP, const double* Fock, double* Dens, const int PurificationType,const int PurificationMode,const int PurificationPrecision) 
@@ -45,11 +45,13 @@ namespace Purification
     GetDensityGuess(nmo,EFermi,Fmax,Fmin,ElNum,Fock,Dens);
   
     // use a canonical purification to obtain the density matrix
-    PurifyDensity(nmo,ElNum,thrPP,maxit,Dens,PurificationType,PurificationMode,PurificationPrecision);  
+    //PurifyDensity(nmo,ElNum,thrPP,maxit,Dens,PurificationType,PurificationMode,PurificationPrecision);  
   }
 
-  // small wrapper for purification/ creates Purifier object
-  void PurifyDensity(const size_t nmo, const  double ElNum, const double thrPP, const size_t maxit, double* Dens,const int PurificationType,const int PurificationMode,const int PurificationPrecision)
+
+
+  
+  void PurifyFockSetup(DensityPurifierBase* ptr, const size_t nmo, const double thrPP, const size_t maxit, const int PurificationType,const int PurificationMode,const int PurificationPrecision, size_t printlevel)
   {
     bool trs4;
     if (PurificationType == PURIFICATION_TYPE_TRS4)
@@ -62,10 +64,6 @@ namespace Purification
       printf("%i",PurificationType);
     }
     
-    printf("Number of electrons: %f \n", ElNum);
-
-    DensityPurifierBase* p;
-
     int igpu; 
 
     if (PurificationMode == PURIFICATION_RUN_DEFAULT)
@@ -81,70 +79,103 @@ namespace Purification
     switch (igpu)
         {
         case (PURIFICATION_RUN_CPU):
-            printf("| Purification run on CPU ");
+            if (printlevel > 0) printf("| Purification run on CPU ");
             
         switch (PurificationPrecision)
         {
         case (PURIFICATION_PRECISION_FP32):
-            printf("(single precision) ");
-            p = new DensityPurifierCPU<float>(nmo, Dens, trs4);
+            if (printlevel > 0) printf("(single precision) ");
+            ptr = new DensityPurifierCPU<float>(nmo, trs4);
             break;
         case (PURIFICATION_PRECISION_FP64):
-            printf("(double precision) ");
-            p = new DensityPurifierCPU<double>(nmo, Dens, trs4);
+            if (printlevel > 0) printf("(double precision) ");
+            ptr = new DensityPurifierCPU<double>(nmo, trs4);
             break;
         case (PURIFICATION_PRECISION_MIXED):
-            printf("(double precision) ");
-            p = new DensityPurifierCPU<double>(nmo, Dens, trs4);
+            if (printlevel > 0) printf("(double precision) ");
+            ptr = new DensityPurifierCPU<double>(nmo, trs4);
             break;
         case (PURIFICATION_PRECISION_APPROX_FP64_ON2):
-            printf("(approximate double precision with O(N^2) scaling) ");
-            p = new DensityPurifierCPU<double>(nmo, Dens, trs4);
+            if (printlevel > 0) printf("(approximate double precision with O(N^2) scaling) ");
+            ptr = new DensityPurifierCPU<double>(nmo, trs4);
             break;
         }
         break;
         case (PURIFICATION_RUN_GPU):
-            printf("| Purification run on GPU ");
+            if (printlevel > 0) printf("| Purification run on GPU ");
             switch (PurificationPrecision)
         {
         case (PURIFICATION_PRECISION_FP32):
-            printf("(single precision) ");
-            p = new DensityPurifierGPU<float>(nmo, Dens, trs4);
+            if (printlevel > 0) printf("(single precision) ");
+            ptr = new DensityPurifierGPU<float>(nmo, trs4);
             break;
         case (PURIFICATION_PRECISION_FP64):
-            printf("(double precision) ");
-            p = new DensityPurifierGPU<double>(nmo, Dens, trs4);
+            if (printlevel > 0) printf("(double precision) ");
+            ptr = new DensityPurifierGPU<double>(nmo, trs4);
             break;
         case (PURIFICATION_PRECISION_MIXED):
-            printf("(approximate double precision with O(N^2) scaling) ");
-            p = new DensityPurifierGPU<double>(nmo, Dens, trs4);
+            if (printlevel > 0) printf("(approximate double precision with O(N^2) scaling) ");
+            ptr = new DensityPurifierGPU<double>(nmo, trs4);
             break;
         }
-            break;
+        break;
+
+        ptr->ctx = new Context(printlevel, maxit, thrPP);
           
         }
-      printf("\n");
-      int nmatmul = 0;
+  }
 
-      if (trs4)
-        nmatmul = p->PurifyTrs4(ElNum, thrPP, (int) maxit);
-      else
-        nmatmul = p->PurifyTc2(ElNum, thrPP, (int) maxit);
+  void SetTransformationMatrix(DensityPurifierBase* ptr, const double* X)
+  {
+    ptr->SetTransformation(X);
+  }
+
+
+  void GetDensityAO(DensityPurifierBase* ptr, const double* Fock, double* Dens, const double ElNum)
+  {
+    
+    if (ptr->ctx->prlevel > 0) printf("Number of electrons: %f \n", ElNum);
+
+    Matrix<double> D(ptr->getShape(),Dens,false);
+    Matrix<double> F(ptr->getShape(),Fock);
+    
+    ptr->TransformAO2MO(F);
+    
+    ptr->AddEntryTimer("Gershgorin");
+    double chempot, fmax, fmin;
+    GetBoundsGershgorin(F, chempot, fmax, fmin);
+    ptr->StopTimer();
+    
+    ptr->AddEntryTimer("Guess");
+    GetDensityGuess(chempot,fmax, fmin, ElNum, F, D);
+    ptr->StopTimer();
+
+    ptr->SetDensity(D);
+    
+    int nmatmul;
+    nmatmul = ptr->Purify(ElNum);
       
-      if ((nmatmul) < maxit)
+    if ((nmatmul) < ptr->ctx->maxiter)
         {
-            printf("| Density matrix purification finished after a total of %d matrix multiplies\n", nmatmul);
+          if (ptr->ctx->prlevel > 0) ptr->ctx->message("| Density matrix purification finished after a total of %d matrix multiplies\n", nmatmul);
         }
         else
         {
-            printf("| Density matrix not purified within a total of %d matrix multiplies\n", maxit);
+          if (ptr->ctx->prlevel > 0) ptr->ctx->message("| Density matrix not purified within a total of %d matrix multiplies\n", ptr->ctx->maxiter);
         }
 
-      p->printTmings();
-      
-      delete p;
-    
+      if (ptr->ctx->prlevel > 1) ptr->printTimings();
   }
+
+  void GetDensityMO(DensityPurifierBase* ptr, const double* Fock, double* Dens, const double ElNum)
+  {
+
+  }
+
+  void DeletePointer(DensityPurifierBase* ptr)
+  {
+    delete ptr;
+  };
   
   //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      
   // This estimates the max and min eigenvalues of matrix H using 
@@ -196,10 +227,49 @@ namespace Purification
     cpot/=nfloat; // estimate of chemical potential
   }
 
+  void GetBoundsGershgorin(const Matrix<double>& Fock, double& cpot, double& hmax, double& hmin)
+  {
+    // set initial values  to something large
+    hmin=9.0e50;
+    hmax=-9.0e50;
+    cpot=0.0e0;
+
+    size_t n = Fock.shape().first;
+
+    Vector<double> diag_ = Fock.get_diagonal();
+    cpot = diag_.sum();
+
+    Vector<double> off_diag_(diag_.size(), 0.0);
+    // chemical potential
+    for( size_t i = 0 ; i < n ; i++)
+    {
+      for(size_t j = 0; j < n; j++)
+      {
+        if (i == j)
+        {
+            continue;
+        }
+        else
+        {
+            off_diag_[i] += fabs(Fock(i,j));
+        }
+      }
+    }
+
+    cpuBLAS::AddVectors(-1.0, off_diag_, diag_);
+    hmin = *std::min_element(diag_.begin(), diag_.end());
+
+    cpuBLAS::AddVectors(2.0, off_diag_, diag_);
+    hmax = *std::max_element(diag_.begin(), diag_.end());
+
+    double nfloat=(double) n;
+    cpot/=nfloat; // estimate of chemical potential
+  }
+
   //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      
   //     initial guess, such that 
   //     FP - PF =0
-  //     The polynomials of P, which occur during purification, preserve that 
+  //     The polynomials of ptr, which occur during purification, preserve that 
   //     property of the density matrix, while becoming more pure (or idempotent)
   //     we use the guess  from 10.1063/1.4943213
   //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      
@@ -235,6 +305,34 @@ namespace Purification
         }
         // this is b2*(tmp1*I  + EFermi*I  -  H), with b1 = b2*tmp1 - with sign inversal;
         cpuBLAS::ScaleVector(-1.0*b2,D);
+  }
+
+    void GetDensityGuess(const double EFermi, const double Fmax, const double Fmin, const double elnum, const Matrix<double>& Fock, Matrix<double>& Dens)
+  {
+        double nfloat=(double)  Dens.shape().first; 
+  // --- get rescaling factors b1 and b2
+        double b1=elnum/nfloat;
+        double tmp1=Fmax-EFermi;
+        double tmp2=EFermi-Fmin;
+        tmp1=b1/(tmp1+1.0e-12);
+        tmp2=(1.0-b1)/(tmp2+1.0e-12);
+        double b2=(tmp1 < tmp2) ? tmp1 : tmp2; 
+        b2+=1.0e-12;
+  // --- inital density matrix  -> renormed, reversed Fock matrix
+  //    P0 = b1 * I + b2 * (mu * I - H )
+        tmp1=b1/b2;
+        // copy Fock
+        cpuBLAS::CopyVectors(Fock,Dens);
+
+        tmp1+=EFermi;
+        
+        // now add diagonal shift term
+        for(size_t i=0; i < Dens.shape().first ; i++) 
+        {
+          Dens(i,i)-=tmp1;
+        }
+        // this is b2*(tmp1*I  + EFermi*I  -  H), with b1 = b2*tmp1 - with sign inversal;
+        cpuBLAS::ScaleVector(-1.0*b2,Dens);
   }
 
   //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      

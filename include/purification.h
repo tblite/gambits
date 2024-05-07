@@ -7,7 +7,7 @@
   *          guess. 
   *          It can perform the purification on the CPU and GPU (single and double precision).
   *
-  * \author  Christoph Bannwarth
+  * \author  Christoph Bannwarth, Pit Steinbach
   *
   * \date    22/05/2020
   *
@@ -38,13 +38,12 @@ typedef std::size_t size_t;
 #define PURIFICATION_PRECISION_FP32            2
 #define PURIFICATION_PRECISION_APPROX_FP64_ON2 3 // does double precision, but computes only terms that scale as O(N^2) or less (based on diagonal-off-diagonal split)
 
-// options for purification
-struct purification_options
+
+
+//forward declaration
+class DensityPurifierBase
 {
-  int type;
-  int iodensity;
-  int dogpu;
-  int precision;
+  
 };
 
 /// \namespace Purification
@@ -72,14 +71,14 @@ namespace Purification
   /// \param[in] PurificationMode : run on CPU, GPU or decide depending on size (default)
   /// \param[in] PurificationPrecision : single, double or mixed
   /////////////////////////////////////////////////
-  extern "C" void PurifyFock(const size_t nmo, 
+  extern "C" void PurifyFockSetup(DensityPurifierBase* ptr,
+                  const size_t nmo, 
                   const double ElNum, 
                   const double thrPP, 
-                  const double* Fock, 
-                  double* Dens,
                   const int PurificationType=PURIFICATION_TYPE_TC2,
                   const int PurificationMode=PURIFICATION_RUN_DEFAULT,
-                  const int PurificationPrecision=PURIFICATION_PRECISION_MIXED); 
+                  const int PurificationPrecision=PURIFICATION_PRECISION_MIXED,
+                  size_t printlevel=0); 
 
   /////////////////////////////////////////////////
   /// \fn void GetBoundsGershgorin(const size_t n, const double* H, double& cpot, 
@@ -137,28 +136,30 @@ namespace Purification
                          const double* Fock, 
                          const double *Ovlp, 
                          double* Dens);
+
   /////////////////////////////////////////////////
-  /// \fn    void PurifyDensity(const size_t nmo, const  double ElNum, const double thrPP, const size_t maxit, double* Dens,const int PurificationType);
+  /// \fn void SetTranformationMatrix(DensityPurifierBase* ptr,const double* X);
   ///
-  /// \brief runs a purification of the density matrix (creates a purifier object and runs the purification)
+  /// \brief Initial density matrix guess generation, but in nonorthogonal basis
   ///
-  /// \param[in] nmo   : number of molecular orbitals:
-  /// \param[in] ElNum : target electron number
-  /// \param[in] thrPP : convergence threshold; by Tr(PP)-Tr(P)
-  /// \param[in] maxit : maximum number purification iterations
-  /// \param[in,out] Dens : density matrix 
-  /// \param[in] PurificationType : Niklasson's TC2 or Niklasson's TRS4
-  /// \param[in] PurificationMode : run on CPU, GPU or decide depending on size (default)
-  /// \param[in] PurificationPrecision : single, double or mixed
+  /// \param[inout] ptr          : Pointer to the PurifierObject
+  /// \param[in] X               : Transformation Matrix to transform from orthogonal basis and back
   /////////////////////////////////////////////////
-  extern "C" void PurifyDensity(const size_t nmo, 
-                     const  double ElNum, 
-                     const double thrPP, 
-                     const size_t maxit, 
-                     double* Dens,
-                     const int PurificationType=PURIFICATION_TYPE_TC2,
-                     const int PurificationMode=PURIFICATION_RUN_DEFAULT,
-                     const int PurificationPrecision=PURIFICATION_PRECISION_MIXED);  
+  extern "C" void SetTransformationMatrix(DensityPurifierBase* ptr,
+                                         const double* X);
+
+  extern "C" void GetDensityAO(DensityPurifierBase* ptr,
+                             const double* F,
+                             double* D,
+                             const double elnum);
+
+  extern "C" void GetDensityMO(DensityPurifierBase* ptr,
+                               const double* F,
+                               double* D,
+                               const double elnum);
+
+  extern "C" void DeletePointer(DensityPurifierBase* ptr);
+                                    
 
 } // namespace Puriification
 #endif
