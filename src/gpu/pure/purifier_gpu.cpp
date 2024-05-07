@@ -9,13 +9,8 @@ namespace Purification
     cudart_{ndim,6}, 
     P_{Shape(ndim, ndim), 0.0}, P2_{Shape(ndim, ndim), 0.0}
     {
-      timer_ = new CPUTimer();
+      timer_ = new GPUTimer();
       gridSize_ = cudart_.gridSize(ndim, 2);
-      for (size_t i = 0 ; i < n2_ ; i++)
-      {
-        P_.data()[i] = (T)P_fp64_.data()[i];
-      }
-      P_.copy2device(cudart_);
       P2_.copy2device(cudart_); 
       if (trs4_)
       {
@@ -29,24 +24,28 @@ namespace Purification
   template<typename T>
   void DensityPurifierGPU<T>::SetDensity(Matrix<double>& Dens)
   {
-    P_fp64_ = std::move(Dens);
 
     for (size_t i = 0 ; i < n2_ ; i++)
     {
-      P_.data()[i] = (T)P_fp64_.data()[i];
+      P_.data()[i] = (T)Dens.data()[i];
     }
     P_.copy2device(cudart_);
   }
 
+  template<typename T>
+  void DensityPurifierGPU<T>::GetDensity(Matrix<double>& Dens)
+  {
+    P_.copy2host(cudart_);
+        for (size_t i = 0 ; i < n2_ ; i++)
+        {
+          Dens.data()[i] = (double)P_.data()[i];
+        }
+  }
 
     template<typename T>
     DensityPurifierGPU<T>::~DensityPurifierGPU() 
       {
-        P_.copy2host(cudart_);
-        for (size_t i = 0 ; i < n2_ ; i++)
-        {
-          P_fp64_.data()[i] = (double)P_.data()[i];
-        }
+        
         delete timer_;
     };
     template class  DensityPurifierGPU<double>;

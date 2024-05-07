@@ -114,6 +114,8 @@ class DensityPurifierCPU : public DensityPurifierBase
       ~DensityPurifierCPU() ;
 
       void SetDensity(Matrix<double>& Dens) override;
+
+      void GetDensity(Matrix<double>& Dens) override;
   };
 
 }

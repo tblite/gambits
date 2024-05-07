@@ -120,6 +120,8 @@ class DensityPurifierGPU : public DensityPurifierBase
       ~DensityPurifierGPU() ;
 
       void SetDensity(Matrix<double>& Dens) override;
+
+      void GetDensity(Matrix<double>& Dens) override;
   };
 
 }

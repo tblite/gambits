@@ -46,7 +46,6 @@ class DensityPurifierBase
       size_t n2_;
       
       bool trs4_;
-      Matrix<double> P_fp64_;
       mutable Matrix<double> X_;
       
       Timer* timer_;
@@ -98,12 +97,29 @@ class DensityPurifierBase
           return this->PurifyTc2(elnum, ctx->thrPP, ctx->maxiter);
       };
 
-      void TransformAO2MO(const Matrix<double>& F);
+      void TransformAO2MO(Matrix<double>& F);
 
-      void virtual SetDensity(Matrix<double>& Dens) {P_fp64_ = std::move(Dens);};
+      void TransformMO2AO(Matrix<double>& Dens);
+
+      void virtual SetDensity(Matrix<double>& Dens) = 0;
+
+      void virtual GetDensity(Matrix<double>& Dens) = 0;
+
+      void Reset() 
+      {
+        IsPP_ = false;
+        IsP3_ = false;
+        IsP4_ = false;
+        traceP_ = 0;
+        tracePP_ = 0;
+        traceP3_ = 0;
+        traceP4_ = 0;
+        IsGamma_ = false;
+        gamma_ = 0.0;
+      };
 
       void SetTransformation(const double* X) {X_ = Matrix<double>(Shape(n_,n_), X);};
-  
+
       void printTimings()
       {
         timer_->print_entries();
@@ -183,7 +199,7 @@ class DensityPurifierBase
       /// \param[in] dogpu    : use  GPU or not
       /// \param[in] io       : where is the density come from (is memory on host or on device?)
       /////////////////////////////////////////////////
-      DensityPurifierBase(const size_t ndim, bool trs4) :  n_{ndim}, n2_{ndim*ndim}, trs4_{trs4}, P_fp64_{Shape(ndim, ndim)}{};
+      DensityPurifierBase(const size_t ndim, bool trs4) :  n_{ndim}, n2_{ndim*ndim}, trs4_{trs4} {};
       virtual ~DensityPurifierBase() {};
 
   };

@@ -41,10 +41,7 @@ typedef std::size_t size_t;
 
 
 //forward declaration
-class DensityPurifierBase
-{
-  
-};
+
 
 /// \namespace Purification
 ///
@@ -52,7 +49,7 @@ class DensityPurifierBase
 ///
 namespace Purification
 {
-
+  class DensityPurifierBase;
   /////////////////////////////////////////////////
   /// \fn void PurifyFock(const int PurificationType,const size_t nmo, const double ElNum, 
   ///                     const double thrPP, const double* Fock, double* Dens);
@@ -71,10 +68,9 @@ namespace Purification
   /// \param[in] PurificationMode : run on CPU, GPU or decide depending on size (default)
   /// \param[in] PurificationPrecision : single, double or mixed
   /////////////////////////////////////////////////
-  extern "C" void PurifyFockSetup(DensityPurifierBase* ptr,
-                  const size_t nmo, 
-                  const double ElNum, 
-                  const double thrPP, 
+  extern "C" DensityPurifierBase* PurifyFockSetup(const size_t nmo, 
+                  const double thrPP,
+                  const size_t maxit, 
                   const int PurificationType=PURIFICATION_TYPE_TC2,
                   const int PurificationMode=PURIFICATION_RUN_DEFAULT,
                   const int PurificationPrecision=PURIFICATION_PRECISION_MIXED,
@@ -131,7 +127,7 @@ namespace Purification
   /// \param[in] Ovlp            : Overlap matrix
   /// \param[out] Dens           : density matrix guess (nonorthogonal basis)
   /////////////////////////////////////////////////
-  extern "C" void GetDensityGuessAO(const size_t nao, 
+  extern "C" void GetDensityGuesAO(const size_t nao, 
                          const double elnum, 
                          const double* Fock, 
                          const double *Ovlp, 

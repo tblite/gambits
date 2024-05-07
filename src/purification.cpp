@@ -51,9 +51,11 @@ namespace Purification
 
 
   
-  void PurifyFockSetup(DensityPurifierBase* ptr, const size_t nmo, const double thrPP, const size_t maxit, const int PurificationType,const int PurificationMode,const int PurificationPrecision, size_t printlevel)
+  DensityPurifierBase* PurifyFockSetup(const size_t nmo, const double thrPP, const size_t maxit, 
+                      const int PurificationType, const int PurificationMode, const int PurificationPrecision, size_t printlevel)
   {
-    bool trs4;
+    DensityPurifierBase* ptr;
+    bool trs4 = false;
     if (PurificationType == PURIFICATION_TYPE_TRS4)
       trs4 = true;
     else if (PurificationType == PURIFICATION_TYPE_TC2 )
@@ -63,12 +65,12 @@ namespace Purification
       printf("Incorrect purification method.");
       printf("%i",PurificationType);
     }
-    
+
     int igpu; 
 
     if (PurificationMode == PURIFICATION_RUN_DEFAULT)
     {
-      if (nmo < 40)
+      if (nmo < 70)
         igpu = PURIFICATION_RUN_CPU;
       else
         igpu = PURIFICATION_RUN_GPU;
@@ -118,11 +120,11 @@ namespace Purification
             ptr = new DensityPurifierGPU<double>(nmo, trs4);
             break;
         }
-        break;
-
-        ptr->ctx = new Context(printlevel, maxit, thrPP);
-          
-        }
+      break;
+      }
+      printf("\n");
+      ptr->ctx = new Context(printlevel, maxit, thrPP);
+      return ptr;
   }
 
   void SetTransformationMatrix(DensityPurifierBase* ptr, const double* X)
@@ -138,7 +140,7 @@ namespace Purification
 
     Matrix<double> D(ptr->getShape(),Dens,false);
     Matrix<double> F(ptr->getShape(),Fock);
-    
+
     ptr->TransformAO2MO(F);
     
     ptr->AddEntryTimer("Gershgorin");
@@ -147,7 +149,7 @@ namespace Purification
     ptr->StopTimer();
     
     ptr->AddEntryTimer("Guess");
-    GetDensityGuess(chempot,fmax, fmin, ElNum, F, D);
+    GetDensityGuess(chempot, fmax, fmin, ElNum, F, D);
     ptr->StopTimer();
 
     ptr->SetDensity(D);
@@ -157,7 +159,7 @@ namespace Purification
       
     if ((nmatmul) < ptr->ctx->maxiter)
         {
-          if (ptr->ctx->prlevel > 0) ptr->ctx->message("| Density matrix purification finished after a total of %d matrix multiplies\n", nmatmul);
+          if (ptr->ctx->prlevel > 0) ptr->ctx->message("| Density matrix purification finished after a total of " + std::to_string(nmatmul) +" matrix multiplies\n");
         }
         else
         {
@@ -165,6 +167,11 @@ namespace Purification
         }
 
       if (ptr->ctx->prlevel > 1) ptr->printTimings();
+
+      ptr->GetDensity(D);
+      ptr->Reset();
+
+      ptr->TransformMO2AO(D);
   }
 
   void GetDensityMO(DensityPurifierBase* ptr, const double* Fock, double* Dens, const double ElNum)
@@ -174,7 +181,8 @@ namespace Purification
 
   void DeletePointer(DensityPurifierBase* ptr)
   {
-    delete ptr;
+    ptr->~DensityPurifierBase();
+    //delete ptr;
   };
   
   //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      
