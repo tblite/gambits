@@ -30,7 +30,6 @@ namespace Purification
       // compute idempotency error via trace
       errIdemp=tracePP-traceP;
  
-      //printf("trace P %12.8f PP %12.8f \n",traceP,tracePP); 
       // are we converged?  
       if( (errIdemp*errIdemp) < thr*thr ) break;
   

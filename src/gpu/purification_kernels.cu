@@ -28,6 +28,48 @@ namespace Purification
     }
     */
 
+    // computes scale*0.5*(d*A+A*d) 
+    __global__ static void SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed(unsigned long long ndim,const double scale,const double* diag,
+                                                                              const float* matrixIn,float *matrixOut)
+    {
+      // unsigned long long id = blockDim.x < ndim ? (blockIdx.x*blockDim.x)%ndim+threadIdx.x : threadIdx.x  ;
+      // unsigned long long jd = blockDim.x < ndim ? (blockIdx.x*blockDim.x)/ndim : blockIdx.x ;
+      // A.1 B.1 C.1
+      // A.2 B.2 C.2
+      // A.3 B.3 C.3
+      unsigned long long id = blockIdx.y; 
+      unsigned long long jd = threadIdx.x+blockIdx.x*blockDim.x;
+      // 0.5*(matrix * diag + matrix^T * diag)
+      if (id < ndim && jd < ndim)
+      {
+        matrixOut[id*ndim+jd]+=((float) (0.5*scale*(diag[id]+diag[jd]))*matrixIn[id*ndim+jd]);
+      }
+    }
+
+    // symmetrize matrix 
+    __global__ static void SymmetrizeMatrix(unsigned long long ndim,float *matrix)
+    {
+      unsigned long long id = blockIdx.y; 
+      unsigned long long jd = threadIdx.x+blockIdx.x*blockDim.x;
+      // 0.5*(matrix * diag + matrix^T * diag)
+      if (id < ndim && jd < ndim)
+      {
+        matrix[id*ndim+jd]=0.5*(matrix[id*ndim+jd]+matrix[jd*ndim+id]);
+      }
+    }
+
+    // symmetrize matrix 
+    __global__ static void SymmetrizeMatrix(unsigned long long ndim,double *matrix)
+    {
+      unsigned long long id = blockIdx.y; 
+      unsigned long long jd = threadIdx.x+blockIdx.x*blockDim.x;
+      // 0.5*(matrix * diag + matrix^T * diag)
+      if (id < ndim && jd < ndim)
+      {
+        matrix[id*ndim+jd]=0.5*(matrix[id*ndim+jd]+matrix[jd*ndim+id]);
+      }
+    }
+
 
     // GPU kernel to bring diagonal elements back into [0,1] range
     __global__ static void ResetDiagonal(double* vecin,const unsigned long long ndim)
@@ -112,13 +154,13 @@ namespace Purification
       if(d_diag1 == d_diag2 && d_matrix1 == d_matrix2) 
       {
         double two=2.0;
-        //SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed<<<nBlocksPerGrid,nThreadsPerBlock>>>(n,two,d_diag1,d_matrix1,d_matrix_out);
+        SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed<<<nBlocksPerGrid,nThreadsPerBlock>>>(n,two,d_diag1,d_matrix1,d_matrix_out);
       } else {
         double one=1.0;
-        //SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed<<<nBlocksPerGrid,nThreadsPerBlock>>>(n,one,d_diag1,d_matrix2,d_matrix_out);       
-        //SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed<<<nBlocksPerGrid,nThreadsPerBlock>>>(n,one,d_diag2,d_matrix1,d_matrix_out); 
+        SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed<<<nBlocksPerGrid,nThreadsPerBlock>>>(n,one,d_diag1,d_matrix2,d_matrix_out);       
+        SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed<<<nBlocksPerGrid,nThreadsPerBlock>>>(n,one,d_diag2,d_matrix1,d_matrix_out); 
       }
-      //SymmetrizeMatrix<<<nBlocksPerGrid,nThreadsPerBlock>>>(n,d_matrix_out);
+      SymmetrizeMatrix<<<nBlocksPerGrid,nThreadsPerBlock>>>(n,d_matrix_out);
 
     }
 

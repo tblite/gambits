@@ -13,6 +13,7 @@
 #include "cpu/tcgmblas_wrap.hpp"
 #include "gpu/pure/purifier_gpu.hpp"
 #include "cpu/pure/purifier_cpu.hpp"
+#include "gpu/mixed/purifier_gpu.hpp"
 
 #include <stdio.h>
 #include <cstring>
@@ -116,14 +117,16 @@ namespace Purification
             ptr = new DensityPurifierGPU<double>(nmo, trs4);
             break;
         case (PURIFICATION_PRECISION_MIXED):
-            if (printlevel > 0) printf("(approximate double precision with O(N^2) scaling) ");
-            ptr = new DensityPurifierGPU<double>(nmo, trs4);
+            if (printlevel > 0) printf("(mixed precision scheme) ");
+            ptr = new DensityPurifierGPUMixed(nmo, trs4);
             break;
         }
       break;
       }
       printf("\n");
+      ptr->AddEntryTimer("Create Context.");
       ptr->ctx = new Context(printlevel, maxit, thrPP);
+      ptr->StopTimer();
       return ptr;
   }
 

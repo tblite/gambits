@@ -3,14 +3,21 @@
 
 #include "purification.h"
 #include "../../base.hpp"
+#include "../../tcgmblas_wrap.hpp"
 
 namespace Purification
 {
+  namespace{
+  namespace BLAS = cpuBLAS;
+  }
   template<typename T>
-class DensityPurifierCPU : public DensityPurifierBase
+  class DensityPurifierCPU : public DensityPurifierBase
   {
+    
+
     protected:
-      
+      CPURuntime cudart_;
+
       Matrix<T> P_;
       Matrix<T> P2_;
       Matrix<T> P3_;

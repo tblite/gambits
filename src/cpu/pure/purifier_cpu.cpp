@@ -1,6 +1,7 @@
 #include "purifier_cpu.hpp"
 #include "linalg.hpp"
 #include "timer.hpp"
+#include "../../tcgmblas_wrap.hpp"
 
 namespace Purification
 {
@@ -16,24 +17,39 @@ namespace Purification
       }
     };
    
-    template<typename T>
-    void DensityPurifierCPU<T>::SetDensity(Matrix<double>& Dens)
+    template<>
+    void DensityPurifierCPU<float>::SetDensity(Matrix<double>& Dens)
     {
       
       for (size_t i = 0 ; i < n2_ ; i++)
       {
-        P_.data()[i] = (T)Dens.data()[i];
+        P_.data()[i] = (float)Dens.data()[i];
       }
       
     };
 
-    template<typename T>
-    void DensityPurifierCPU<T>::GetDensity(Matrix<double>& Dens)
+    template<>
+    void DensityPurifierCPU<double>::SetDensity(Matrix<double>& Dens)
+    {
+      
+      P_ = std::move(Dens);
+      
+    };
+
+
+    template<>
+    void DensityPurifierCPU<float>::GetDensity(Matrix<double>& Dens)
     {
       for (size_t i = 0 ; i < n2_ ; i++)
         {
           Dens.data()[i] = (double)P_.data()[i];
         }
+    }
+
+    template<>
+    void DensityPurifierCPU<double>::GetDensity(Matrix<double>& Dens)
+    {
+      Dens = std::move(P_);
     }
 
 
