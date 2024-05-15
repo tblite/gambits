@@ -63,6 +63,8 @@ namespace Purification
 
     // cast a SP vector to a DP vector  
     void Fp32toFp64CastGPU(const unsigned long long ndim,const float *MatSP, double *MatDP);
+
+    void SetMixedDensity(const unsigned long long ndim, const double* Dens, float* off_diag, double* diag);
   }
 }
 #endif

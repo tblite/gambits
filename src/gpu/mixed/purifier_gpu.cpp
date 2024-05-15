@@ -6,8 +6,8 @@ namespace Purification
     DensityPurifierGPUMixed::DensityPurifierGPUMixed(const size_t ndim, bool trs4)  : 
     DensityPurifierBase{ndim, trs4},
     cudart_{ndim,6}, 
-    P_(Shape(ndim, ndim)), P2_(Shape(ndim, ndim)),
-    P_diag_(ndim), P2_diag_(ndim)
+    P_(Shape(ndim, ndim)), P_diag_(ndim),
+    P2_(Shape(ndim, ndim)),P2_diag_(ndim)
     {
       timer_ = new GPUTimer();
       timer_->push("Copying");
@@ -59,7 +59,7 @@ namespace Purification
       for (size_t j = 0 ; j < n_; j++ )
       {
         if ( i == j) continue;
-        P_(i,j) = (float)Dens(i,j);
+        Dens(i,j) = (float)P_(i,j);
       }
     }
 
@@ -71,6 +71,7 @@ namespace Purification
     DensityPurifierGPUMixed::~DensityPurifierGPUMixed() 
     {
       delete timer_;
+      delete ctx;
     };
 
 } // namespace Purification

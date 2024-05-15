@@ -32,8 +32,8 @@ namespace Purification
     P_.copy2device(cudart_);
   }
 
-  template<typename T>
-  void DensityPurifierGPU<T>::SetDensity(Matrix<double>& Dens)
+  template<>
+  void DensityPurifierGPU<double>::SetDensity(Matrix<double>& Dens)
   {
     P_ = std::move(Dens);
     P_.copy2device(cudart_);
@@ -61,6 +61,7 @@ namespace Purification
       {
         
         delete timer_;
+        delete ctx;
     };
     template class  DensityPurifierGPU<double>;
     template class  DensityPurifierGPU<float>;

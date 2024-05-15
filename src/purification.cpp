@@ -55,7 +55,7 @@ namespace Purification
   DensityPurifierBase* PurifyFockSetup(const size_t nmo, const double thrPP, const size_t maxit, 
                       const int PurificationType, const int PurificationMode, const int PurificationPrecision, size_t printlevel)
   {
-    DensityPurifierBase* ptr;
+    DensityPurifierBase *ptr;
     bool trs4 = false;
     if (PurificationType == PURIFICATION_TYPE_TRS4)
       trs4 = true;
@@ -143,11 +143,10 @@ namespace Purification
 
     Matrix<double> D(ptr->getShape(),Dens,false);
     Matrix<double> F(ptr->getShape(),Fock);
-
     ptr->TransformAO2MO(F);
-    
+
     ptr->AddEntryTimer("Gershgorin");
-    double chempot, fmax, fmin;
+    double chempot = 0, fmax = 0, fmin = 0;
     GetBoundsGershgorin(F, chempot, fmax, fmin);
     ptr->StopTimer();
     
@@ -184,8 +183,7 @@ namespace Purification
 
   void DeletePointer(DensityPurifierBase* ptr)
   {
-    ptr->~DensityPurifierBase();
-    //delete ptr;
+    delete ptr;
   };
   
   //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      

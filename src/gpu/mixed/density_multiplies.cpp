@@ -24,7 +24,7 @@ namespace Purification
         // update diagonal
         UpdateDiagonal(P2_diag_, P2_);
         tracePP_ = ComputeTrace(P2_diag_);
-            
+
         timer_->pop();
         IsPP_ = true;
         
@@ -99,7 +99,6 @@ namespace Purification
         double t3 = 4.0 - 2.0 * gamma_;
         double t4 = gamma_ - 3.0;
 
-        // use cudaEvents for timings
         timer_->push("MixedStep TRS4");  
  
         gpuBLAS::ScaleVector(cudart_, 0.0, P_diag_);

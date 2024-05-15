@@ -28,6 +28,27 @@ namespace Purification
     }
     */
 
+    __global__ static void SetMixedDensity(unsigned long long ndim, double* Dens, float* off_diag, double* diag)
+    {
+      unsigned long long id = blockIdx.y; 
+      unsigned long long jd = threadIdx.x+blockIdx.x*blockDim.x;
+      if (id < ndim && jd < ndim)
+      {
+        off_diag[id*ndim+jd] = (float) Dens[id*ndim+jd];
+      }
+
+      if (id < ndim)
+      {
+        diag[id] = Dens[id*ndim+id];
+      }
+
+      if (id < ndim)
+      {
+        off_diag[id*ndim+id] = (float) 0.0;
+      }
+
+    }
+
     // computes scale*0.5*(d*A+A*d) 
     __global__ static void SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed(unsigned long long ndim,const double scale,const double* diag,
                                                                               const float* matrixIn,float *matrixOut)

@@ -9,7 +9,8 @@ namespace Purification
     DensityPurifierCPU<T>::DensityPurifierCPU(const size_t ndim, bool trs4)  : 
     DensityPurifierBase{ndim, trs4},
     P_{Shape(ndim, ndim), 0.0}, P2_{Shape(ndim, ndim), 0.0}
-    {timer_ = new CPUTimer();
+    {
+    timer_ = new CPUTimer();
     if (trs4_)
       {
         P3_ = Matrix<T>(Shape(n_, n_), 0.0);
@@ -57,6 +58,7 @@ namespace Purification
     DensityPurifierCPU<T>::~DensityPurifierCPU() 
     {
         delete timer_;
+        delete ctx;
     };
 
 

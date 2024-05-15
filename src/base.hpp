@@ -38,7 +38,7 @@ class Context
 class DensityPurifierBase
   {
     public:
-      Context* ctx;
+      Context *ctx;
        
     protected:
       // dimensions
