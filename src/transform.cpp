@@ -21,7 +21,6 @@ namespace Purification
         
         cpuBLAS::MatrixMatrixProduct(Dens, X_, tmp, 1.0, 0.0, "N", "T");
         cpuBLAS::MatrixMatrixProduct(X_, tmp, Dens, 2.0, 0.0);
-
         timer_->pop();
     };
 } // namespace Purification

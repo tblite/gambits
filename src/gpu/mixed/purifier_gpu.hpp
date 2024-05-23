@@ -2,16 +2,15 @@
 #define TC_PURIFICATION_GPUCLASS_MIXED_HPP
 
 #include "purification.h"
-#include "../../base.hpp"
+#include "../base.hpp"
 
 namespace Purification
 {
   
-  class DensityPurifierGPUMixed : public DensityPurifierBase
+  class DensityPurifierGPUMixed : public DensityPurifierGPUBase
   {
     protected:
-      CudaRuntime cudart_;
-       // used to collect the trace on GPU
+      
  
       Matrix<float> P_;
       Vector<double> P_diag_;
@@ -21,21 +20,6 @@ namespace Purification
       Vector<double> P3_diag_;
       Matrix<float> P4_;
       Vector<double> P4_diag_;
-
-      int gridSize_;
-      // routines to keep track if polynomials or gamma has been computed in the current iteration already
-      // this is intended to improve efficiency (avoid matrix multiplies) 
-
-      // cublas symm stuff - we need symm for stability reasons
-      cublasSideMode_t  lcu_ = CUBLAS_SIDE_LEFT, rcu_ = CUBLAS_SIDE_RIGHT;
-      cublasFillMode_t  upcu_ = CUBLAS_FILL_MODE_UPPER ,locu_ = CUBLAS_FILL_MODE_LOWER;
-
-      // host variables
-      // double precision
-      // density (on CPU)
-      // Matrices to intermediates (CPU)
-      
-
 
     private:
       // retrieve matrix trace from GPU
@@ -60,7 +44,7 @@ namespace Purification
       /// \fn double GetTraceP(); 
       /// \brief Get trace of current P
       /////////////////////////////////////////////////
-      double GetTraceP() override;              
+      virtual double GetTraceP() override;              
 
       /////////////////////////////////////////////////
       /// \fn double GetPP();

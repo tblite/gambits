@@ -14,7 +14,6 @@ namespace Purification
         }
         tracePP_ = 0.0;
         timer_->push("PP computation");
-
         tracePP_ = 0.0;
 
         gpuBLAS::SymMatrixMatrixProduct(cudart_ ,lcu_, 1.0, P_, P_, 0.0, P2_);
@@ -105,11 +104,15 @@ namespace Purification
         gpuBLAS::AddVectors(cudart_, gamma_, P2_diag_, P_diag_);
         gpuBLAS::AddVectors(cudart_, t3, P3_diag_, P_diag_);
         gpuBLAS::AddVectors(cudart_, t4, P4_diag_, P_diag_);
+
+        gpuBLAS::ScaleVector(cudart_, 0.0, P_);
+        gpuBLAS::AddVectors(cudart_, gamma_, P2_, P_);
+        gpuBLAS::AddVectors(cudart_, t3, P3_, P_);
+        gpuBLAS::AddVectors(cudart_, t4, P4_, P_);
             
 
         // get timing
         timer_->pop();
-        // printf("TRS4 update time:  %11.3E [ms]\n",t_data);
 
         traceP_ = traceF_ + gamma_ * traceG_; // this should be exactly equal to the target electron number!
         // reset booleans

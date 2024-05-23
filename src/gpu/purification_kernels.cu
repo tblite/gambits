@@ -8,6 +8,7 @@
 
 #include <cuda_runtime.h>
 #include "cublas_v2.h"
+#include "../tcgmblas_wrap.hpp"
 
 namespace Purification
 {
@@ -28,7 +29,7 @@ namespace Purification
     }
     */
 
-    __global__ static void SetMixedDensity(unsigned long long ndim, double* Dens, float* off_diag, double* diag)
+    __global__ static void SetMixedMatrix(unsigned long long ndim, double* Dens, double* diag, float* off_diag)
     {
       unsigned long long id = blockIdx.y; 
       unsigned long long jd = threadIdx.x+blockIdx.x*blockDim.x;
@@ -46,7 +47,24 @@ namespace Purification
       {
         off_diag[id*ndim+id] = (float) 0.0;
       }
+      __syncthreads();
 
+    }
+
+    __global__ static void GetMixedMatrix(unsigned long long ndim, double* diag, float* off_diag, double* Dens)
+    {
+      unsigned long long id = blockIdx.y; 
+      unsigned long long jd = threadIdx.x+blockIdx.x*blockDim.x;
+      if (id < ndim && jd < ndim)
+      {
+        Dens[id*ndim+jd] = (double) off_diag[id*ndim+jd];
+      }
+
+      if (id < ndim)
+      {
+        Dens[id*ndim+id] = diag[id];
+      }
+      __syncthreads();
     }
 
     // computes scale*0.5*(d*A+A*d) 
@@ -156,6 +174,24 @@ namespace Purification
 
       // retrieve correction to diagonal from off*off & zero the diagonal of sp matrix
       ResetDiagonal<<<gridSize,blockSize>>>(d_matrix,n);
+    }
+
+    void GetMatrixMixed(CudaRuntime& cudart, Vector<double>& diag, Matrix<float>& off_diag, Matrix<double>& FP64_matrix)
+    {
+      dim3 nThreadsPerBlock(cudart.blockSize(),1);
+      dim3 nBlocksPerGrid(cudart.gridSize(diag.size(), 1),diag.size());
+      GetMixedMatrix<<<nBlocksPerGrid,nThreadsPerBlock>>>(diag.size(), diag.gpu_data(), off_diag.gpu_data(), FP64_matrix.gpu_data());
+      cudaError_t istat = cudaGetLastError();
+      get_cuda_error(istat);
+    }
+
+    void SetMatrixMixed(CudaRuntime& cudart, Matrix<double>& FP64_matrix, Vector<double>& diag, Matrix<float>& off_diag)
+    {
+      dim3 nThreadsPerBlock(cudart.blockSize(),1);
+      dim3 nBlocksPerGrid(cudart.gridSize(diag.size(), 1),diag.size());
+      SetMixedMatrix<<<nBlocksPerGrid,nThreadsPerBlock>>>(diag.size(), FP64_matrix.gpu_data(), diag.gpu_data(), off_diag.gpu_data());
+      cudaError_t istat = cudaGetLastError();
+      get_cuda_error(istat);
     }
 
 

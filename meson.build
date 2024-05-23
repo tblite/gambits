@@ -15,11 +15,16 @@ project(
 install = not (meson.is_subproject() and get_option('default_library') == 'static')
 
 gpu = get_option('gpu')
-
+message(gpu)
 lib_deps = []
-
-
-lib_deps += dependency('cuda', modules: ['cudart', 'cublas'])
+if gpu == true
+  has_nvcc = add_languages('cuda', native: false)
+  cuda = dependency('cuda', modules: ['cudart', 'cublas'])
+  cudast = import('unstable-cuda')
+  add_project_arguments(['-use_fast_math', '-gencode=arch=compute_86,code=sm_86', '-gencode=arch=compute_75,code=sm_75', '--allow-unsupported-compiler', '-ccbin', '/mnt/group-lib/intel_oneAPI/compiler/2023.2.0/linux/bin/intel64/icpc'], language: 'cuda')
+  lib_deps += cuda
+  add_project_arguments(['-D_CUDA'], language: 'cpp')
+endif
 
 
 inc_dirs = []
@@ -32,7 +37,6 @@ srcs = []
 subdir('src')
 
 
-#lib_deps += [dependency('boost'), dependency('cuda', version : '>=10', modules : ['cublas'])]
 # Library target
 tc_purification_lib = library(
   meson.project_name(),

@@ -34,9 +34,18 @@ namespace Purification
             gpuBLAS::AddVectors(cudart_, 1.0, P4_diag_, P2_diag_);
         }
 
+        gpuBLAS::ScaleVector(cudart_, 2.0, P_);
+        gpuBLAS::AddVectors(cudart_, -1.0, P2_, P_);
+        // save a multiply in next step, get for next iteration P*P from higher order poynomials
+        if (trs4_)
+        {
+            gpuBLAS::ScaleVector(cudart_, 4.0, P2_);
+            gpuBLAS::AddVectors(cudart_, -4.0, P3_, P2_);
+            gpuBLAS::AddVectors(cudart_, 1.0, P4_, P2_);
+        }
+
         // get timing
         timer_->pop();
-        // printf("Trace raising update time:  %11.3E [ms]\n",t_data);
 
         // set new trace
         traceP_ = 2.0 * traceP_ - tracePP_;
@@ -67,9 +76,12 @@ namespace Purification
         if (trs4_)
             gpuBLAS::CopyVectors(cudart_, P4_diag_, P2_diag_);
 
+        gpuBLAS::CopyVectors(cudart_, P2_, P_);
+        // save a multiply in next step, get for next iteration P*P from higher order poynomials
+        if (trs4_)
+            gpuBLAS::CopyVectors(cudart_, P4_, P2_);
         // get timing
         timer_->pop();
-        // printf("Trace lowering update time:  %11.3E [ms]\n",t_data);
 
         // copy over trace of P*P to P
         traceP_ = tracePP_;

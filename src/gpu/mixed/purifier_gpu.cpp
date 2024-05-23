@@ -1,11 +1,11 @@
 #include "purifier_gpu.hpp"
 #include "linalg.hpp"
+#include "../purification_kernels.h"
 
 namespace Purification
 {
     DensityPurifierGPUMixed::DensityPurifierGPUMixed(const size_t ndim, bool trs4)  : 
-    DensityPurifierBase{ndim, trs4},
-    cudart_{ndim,6}, 
+    DensityPurifierGPUBase{ndim, trs4},
     P_(Shape(ndim, ndim)), P_diag_(ndim),
     P2_(Shape(ndim, ndim)),P2_diag_(ndim)
     {
@@ -30,48 +30,21 @@ namespace Purification
 
   void DensityPurifierGPUMixed::SetDensity(Matrix<double>& Dens)
   {
-    P_diag_ = Dens.get_diagonal();
     P_diag_.copy2device(cudart_);
-
-    for (size_t i = 0 ; i < n_ ; i++)
-    {
-      for (size_t j = 0 ; j < n_; j++ )
-      {
-        if (i == j)
-        {
-          P_(i,j) = 0.0;
-        } 
-        else
-        P_(i,j) = (float)Dens(i,j);
-      }
-      
-    }
     P_.copy2device(cudart_);
+    Purification_kernel::SetMatrixMixed(cudart_, Dens, P_diag_, P_);
   }
 
   void DensityPurifierGPUMixed::GetDensity(Matrix<double>& Dens)
   {
-    P_.copy2host(cudart_);
-    P_diag_.copy2host(cudart_);
-    
-    for (size_t i = 0 ; i < n_ ; i++)
-    {
-      for (size_t j = 0 ; j < n_; j++ )
-      {
-        if ( i == j) continue;
-        Dens(i,j) = (float)P_(i,j);
-      }
-    }
-
-    Dens.set_diagonal(P_diag_);
-
+    Purification_kernel::GetMatrixMixed(cudart_, P_diag_, P_, Dens);
+    Dens.copy2host(cudart_);
   }
 
 
-    DensityPurifierGPUMixed::~DensityPurifierGPUMixed() 
-    {
-      delete timer_;
-      delete ctx;
-    };
+  DensityPurifierGPUMixed::~DensityPurifierGPUMixed() 
+  {
+
+  };
 
 } // namespace Purification

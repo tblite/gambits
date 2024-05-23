@@ -46,7 +46,7 @@ class DensityPurifierBase
       size_t n2_;
       
       bool trs4_;
-      mutable Matrix<double> X_;
+      Matrix<double> X_;
       
       Timer* timer_;
 
@@ -97,9 +97,9 @@ class DensityPurifierBase
           return this->PurifyTc2(elnum, ctx->thrPP, ctx->maxiter);
       };
 
-      void TransformAO2MO(Matrix<double>& F);
+      virtual void TransformAO2MO(Matrix<double>& F);
 
-      void TransformMO2AO(Matrix<double>& Dens);
+      virtual void TransformMO2AO(Matrix<double>& Dens);
 
       void virtual SetDensity(Matrix<double>& Dens) = 0;
 
@@ -118,7 +118,7 @@ class DensityPurifierBase
         gamma_ = 0.0;
       };
 
-      void SetTransformation(const double* X) {X_ = Matrix<double>(Shape(n_,n_), X);};
+      void SetTransformation(const double* X) {X_ = std::move(Matrix<double>(Shape(n_,n_), X));};
 
       void printTimings()
       {
@@ -199,14 +199,15 @@ class DensityPurifierBase
       /// \param[in] dogpu    : use  GPU or not
       /// \param[in] io       : where is the density come from (is memory on host or on device?)
       /////////////////////////////////////////////////
-      DensityPurifierBase(const size_t ndim, bool trs4) :  n_{ndim}, n2_{ndim*ndim}, trs4_{trs4} {};
-      virtual ~DensityPurifierBase() {};
+      DensityPurifierBase(const size_t ndim, bool trs4) :  n_{ndim}, n2_{ndim*ndim}, trs4_{trs4}, X_(Shape(ndim, ndim)) {};
+      virtual ~DensityPurifierBase() {X_.release_gpu_ptr();};
+      
+      virtual void GetBoundsGershgorin(Matrix<double>& Fock, double& cpot, double& hmax, double& hmin);
 
+      virtual void GetDensityGuess(const double EFermi, const double Fmax, const double Fmin, const double elnum, Matrix<double>& Fock, Matrix<double>& Dens);
   };
 
-  void GetBoundsGershgorin(const Matrix<double>& Fock, double& cpot, double& hmax, double& hmin);
-
-  void GetDensityGuess(const double EFermi, const double Fmax, const double Fmin, const double elnum, const Matrix<double>& Fock, Matrix<double>& Dens);
+  
 
 }
 #endif

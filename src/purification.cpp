@@ -147,11 +147,11 @@ namespace Purification
 
     ptr->AddEntryTimer("Gershgorin");
     double chempot = 0, fmax = 0, fmin = 0;
-    GetBoundsGershgorin(F, chempot, fmax, fmin);
+    ptr->GetBoundsGershgorin(F, chempot, fmax, fmin);
     ptr->StopTimer();
     
     ptr->AddEntryTimer("Guess");
-    GetDensityGuess(chempot, fmax, fmin, ElNum, F, D);
+    ptr->GetDensityGuess(chempot, fmax, fmin, ElNum, F, D);
     ptr->StopTimer();
 
     ptr->SetDensity(D);
@@ -168,12 +168,15 @@ namespace Purification
           if (ptr->ctx->prlevel > 0) ptr->ctx->message("| Density matrix not purified within a total of %d matrix multiplies\n", ptr->ctx->maxiter);
         }
 
-      if (ptr->ctx->prlevel > 1) ptr->printTimings();
+      
 
       ptr->GetDensity(D);
       ptr->Reset();
 
       ptr->TransformMO2AO(D);
+      
+      if (ptr->ctx->prlevel > 1) ptr->printTimings();
+
   }
 
   void GetDensityMO(DensityPurifierBase* ptr, const double* Fock, double* Dens, const double ElNum)
@@ -207,64 +210,16 @@ namespace Purification
     Matrix<double> Fock(Shape(n,n),H);
 
     Vector<double> diag_ = Fock.get_diagonal();
+    Vector<double> off_diag_(diag_.size(), 0.0);
+    Vector<double> one_v(n, 1.0);
+    
+    Fock.set_diagonal(off_diag_);
     cpot = diag_.sum();
 
-    Vector<double> off_diag_(diag_.size(), 0.0);
-    // chemical potential
-    for( size_t i = 0 ; i < n ; i++)
-    {
-      for(size_t j = 0; j < n; j++)
-      {
-        if (i == j)
-        {
-            continue;
-        }
-        else
-        {
-            off_diag_[i] += fabs(Fock(i,j));
-        }
-      }
-    }
+    
+    cpuBLAS::SymMatrixVectorProduct(Fock, one_v, off_diag_);
 
-    cpuBLAS::AddVectors(-1.0, off_diag_, diag_);
-    hmin = *std::min_element(diag_.begin(), diag_.end());
-
-    cpuBLAS::AddVectors(2.0, off_diag_, diag_);
-    hmax = *std::max_element(diag_.begin(), diag_.end());
-
-    double nfloat=(double) n;
-    cpot/=nfloat; // estimate of chemical potential
-  }
-
-  void GetBoundsGershgorin(const Matrix<double>& Fock, double& cpot, double& hmax, double& hmin)
-  {
-    // set initial values  to something large
-    hmin=9.0e50;
-    hmax=-9.0e50;
-    cpot=0.0e0;
-
-    size_t n = Fock.shape().first;
-
-    Vector<double> diag_ = Fock.get_diagonal();
-    cpot = diag_.sum();
-
-    Vector<double> off_diag_(diag_.size(), 0.0);
-    // chemical potential
-    for( size_t i = 0 ; i < n ; i++)
-    {
-      for(size_t j = 0; j < n; j++)
-      {
-        if (i == j)
-        {
-            continue;
-        }
-        else
-        {
-            off_diag_[i] += fabs(Fock(i,j));
-        }
-      }
-    }
-
+    Fock.set_diagonal(diag_);
     cpuBLAS::AddVectors(-1.0, off_diag_, diag_);
     hmin = *std::min_element(diag_.begin(), diag_.end());
 
@@ -314,34 +269,6 @@ namespace Purification
         }
         // this is b2*(tmp1*I  + EFermi*I  -  H), with b1 = b2*tmp1 - with sign inversal;
         cpuBLAS::ScaleVector(-1.0*b2,D);
-  }
-
-    void GetDensityGuess(const double EFermi, const double Fmax, const double Fmin, const double elnum, const Matrix<double>& Fock, Matrix<double>& Dens)
-  {
-        double nfloat=(double)  Dens.shape().first; 
-  // --- get rescaling factors b1 and b2
-        double b1=elnum/nfloat;
-        double tmp1=Fmax-EFermi;
-        double tmp2=EFermi-Fmin;
-        tmp1=b1/(tmp1+1.0e-12);
-        tmp2=(1.0-b1)/(tmp2+1.0e-12);
-        double b2=(tmp1 < tmp2) ? tmp1 : tmp2; 
-        b2+=1.0e-12;
-  // --- inital density matrix  -> renormed, reversed Fock matrix
-  //    P0 = b1 * I + b2 * (mu * I - H )
-        tmp1=b1/b2;
-        // copy Fock
-        cpuBLAS::CopyVectors(Fock,Dens);
-
-        tmp1+=EFermi;
-        
-        // now add diagonal shift term
-        for(size_t i=0; i < Dens.shape().first ; i++) 
-        {
-          Dens(i,i)-=tmp1;
-        }
-        // this is b2*(tmp1*I  + EFermi*I  -  H), with b1 = b2*tmp1 - with sign inversal;
-        cpuBLAS::ScaleVector(-1.0*b2,Dens);
   }
 
   //cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc      

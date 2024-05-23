@@ -2,33 +2,21 @@
 #define TC_PURIFICATION_GPUCLASS_HPP
 
 #include "purification.h"
-#include "../../base.hpp"
+#include "../base.hpp"
 
 namespace Purification
 {
   template<typename T>
-class DensityPurifierGPU : public DensityPurifierBase
+class DensityPurifierGPU : public DensityPurifierGPUBase
   {
     protected:
-      CudaRuntime cudart_;
-       // used to collect the trace on GPU
-      
+
       Matrix<T> P_;
       Matrix<T> P2_;
       Matrix<T> P3_;
       Matrix<T> P4_;
-      int gridSize_;
       // routines to keep track if polynomials or gamma has been computed in the current iteration already
-      // this is intended to improve efficiency (avoid matrix multiplies) 
-
-      // cublas symm stuff - we need symm for stability reasons
-      cublasSideMode_t  lcu_ = CUBLAS_SIDE_LEFT, rcu_ = CUBLAS_SIDE_RIGHT;
-      cublasFillMode_t  upcu_ = CUBLAS_FILL_MODE_UPPER ,locu_ = CUBLAS_FILL_MODE_LOWER;
-
-      // host variables
-      // double precision
-      // density (on CPU)
-      // Matrices to intermediates (CPU)
+      // this is intended to improve efficiency (avoid matrix multiplies)
       
 
 

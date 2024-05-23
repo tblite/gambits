@@ -6,7 +6,6 @@ namespace Purification
     // this routine just passes back - the trace must have been computed before 
   double DensityPurifierGPUMixed::GetTraceP()
   { 
-
     traceP_= 0.0;
     traceP_ = gpuBLAS::ComputeTrace(cudart_, P_diag_);
     return traceP_; 

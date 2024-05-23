@@ -25,6 +25,7 @@ if cc_id == 'gcc'
 elif cc_id == 'intel'
   add_project_arguments(
     '-traceback',
+    '-static-libgcc',
     language: 'cpp',
   )
 elif cc_id == 'pgi' or cc_id == 'nvidia_hpc'
@@ -36,6 +37,11 @@ elif cc_id == 'pgi' or cc_id == 'nvidia_hpc'
   )
 endif
 
+debug = get_option('buildtype')
+if debug == 'release'
+  add_project_arguments('-DNDEBUG', language: ['cpp', 'cuda'])
+endif
+
 lapack_vendor = get_option('lapack')
 if lapack_vendor == 'auto'
   if cc_id == 'intel'
@@ -44,7 +50,10 @@ if lapack_vendor == 'auto'
 endif
 
 if lapack_vendor == 'mkl'
-  add_project_arguments(['-DW_MKL'], language: 'cpp')
+  add_project_arguments(['-DW_MKL'], language: ['cpp'])
+  if gpu == true
+    add_project_arguments(['-DW_MKL'], language: ['cuda'])
+  endif
   mkl_dep = []
   if cc_id == 'intel'
     mkl_dep += cc.find_library('mkl_intel_lp64')
@@ -94,12 +103,6 @@ else
   endif
   lib_deps += blas_dep
 endif
-
-nv = meson.get_compiler('cuda')
-cudart = nv.find_library('cudart')
-lib_deps += cudart
-cublas = nv.find_library('cublas')
-lib_deps += cublas
 
 
 tcgmblas_dep = dependency(

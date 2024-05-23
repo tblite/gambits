@@ -6,6 +6,7 @@
 
 #ifndef PURIFICATION_KERNELS_H_
 #define PURIFICATION_KERNELS_H_
+#include "../tcgmblas_wrap.hpp"
 
 #define THREADS_PER_BLOCK 512
 namespace Purification
@@ -60,11 +61,13 @@ namespace Purification
     void SymmetrizedON2ScalingProductGPU(const unsigned long long n,const double* d_diag1, const float* d_matrix1,
                                    const double* d_diag2, const float* d_matrix2, double* d_diag_out, float *d_matrix_out, const int gridSize);
 
+    void SetMatrixMixed(CudaRuntime& cudart, Matrix<double>& FP64_matrix, Vector<double>& diag, Matrix<float>& off_diag);
 
+    void GetMatrixMixed(CudaRuntime& cudart, Vector<double>& diag, Matrix<float>& off_diag, Matrix<double>& FP64_matrix);
+  
     // cast a SP vector to a DP vector  
     void Fp32toFp64CastGPU(const unsigned long long ndim,const float *MatSP, double *MatDP);
-
-    void SetMixedDensity(const unsigned long long ndim, const double* Dens, float* off_diag, double* diag);
-  }
+    }
+    
 }
 #endif
