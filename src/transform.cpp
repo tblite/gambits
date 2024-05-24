@@ -2,7 +2,9 @@
 #include "base.hpp"
 
 namespace Purification
-{
+{   
+    /// @brief Transform Fock Matrix from AO to MO basis on host
+    /// @param F : Fock Matrix object
     void DensityPurifierBase::TransformAO2MO(Matrix<double>& Fock)
     {
         timer_->push("Transform Basis");
@@ -14,6 +16,8 @@ namespace Purification
         timer_->pop();
     };
 
+    /// @brief Transform Density from MO to AO basis on host
+        /// @param Dens : Density Matrix object
     void DensityPurifierBase::TransformMO2AO(Matrix<double>& Dens)
     {
         timer_->push("Transform Basis");

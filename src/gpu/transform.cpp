@@ -3,9 +3,9 @@
 
 namespace Purification
 {
-    void DensityPurifierGPUBase::TransformAO2MO(Matrix<double>& Fock)
+    void DensityPurifierGPUBase::TransformAO2MO(Matrix<double> &Fock)
     {
-       
+
         if (n_ < (size_t)700)
         {
             timer_->push("Transform Basis AO2MO CPU");
@@ -24,12 +24,11 @@ namespace Purification
             gpuBLAS::MatrixMatrixProduct(cudart_, Fock, X_, tmp_);
             gpuBLAS::MatrixMatrixProduct(cudart_, X_, tmp_, Fock, 1.0, 0.0, "T", "N");
 
-            timer_->pop(); 
+            timer_->pop();
         }
-        
     };
 
-    void DensityPurifierGPUBase::TransformMO2AO(Matrix<double>& Dens)
+    void DensityPurifierGPUBase::TransformMO2AO(Matrix<double> &Dens)
     {
         timer_->push("Transform Basis MO2AO");
         if (n_ < 700)
@@ -42,10 +41,10 @@ namespace Purification
         {
             gpuBLAS::MatrixMatrixProduct(cudart_, Dens, X_, tmp_, 1.0, 0.0, "N", "T");
             gpuBLAS::MatrixMatrixProduct(cudart_, X_, tmp_, Dens, 2.0, 0.0);
-    
+
             Dens.copy2host(cudart_);
         }
-        
+
         timer_->pop();
     };
 } // namespace Purification

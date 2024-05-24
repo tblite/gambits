@@ -70,7 +70,6 @@ namespace Purification
         return nmatmul;
     }
 
-
     // get the new gamma values
     double DensityPurifierBase::GetGamma(const double elnum)
     {

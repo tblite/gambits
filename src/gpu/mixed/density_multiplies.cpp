@@ -15,12 +15,7 @@ namespace Purification
         tracePP_ = 0.0;
         timer_->push("PP computation");
         tracePP_ = 0.0;
-
-        gpuBLAS::SymMatrixMatrixProduct(cudart_ ,lcu_, 1.0, P_, P_, 0.0, P2_);
-        gpuBLAS::Hadamard(cudart_, P_diag_, P_diag_, P2_diag_); 
-        Purification_kernel::SymmetrizedON2ScalingProductGPU(n_, P_diag_.gpu_data(), P_.gpu_data(),
-        P_diag_.gpu_data(), P_.gpu_data(), P2_diag_.gpu_data(), P2_.gpu_data(), gridSize_);
-        // update diagonal
+        gpuBLAS::MPSymMatrixMatrixMultiplication(cudart_,P_diag_, P_, P_diag_, P_, P2_diag_, P2_);
         UpdateDiagonal(P2_diag_, P2_);
         tracePP_ = ComputeTrace(P2_diag_);
 
@@ -47,10 +42,7 @@ namespace Purification
         
         timer_->push("P^3 calculation.");
 
-        gpuBLAS::SymMatrixMatrixProduct(cudart_ ,lcu_, 1.0, P_, P2_, 0.0, P3_);
-        gpuBLAS::Hadamard(cudart_, P_diag_, P2_diag_, P3_diag_); 
-        Purification_kernel::SymmetrizedON2ScalingProductGPU(n_, P_diag_.gpu_data(), P_.gpu_data(),
-        P2_diag_.gpu_data(), P2_.gpu_data(), P3_diag_.gpu_data(), P3_.gpu_data(), gridSize_);
+        gpuBLAS::MPSymMatrixMatrixMultiplication(cudart_,P_diag_, P_, P2_diag_, P2_, P3_diag_, P3_);
         // update diagonal
         UpdateDiagonal(P3_diag_, P3_);
         traceP3_ = ComputeTrace(P3_diag_); // compute trace (from diagonal)
@@ -74,10 +66,7 @@ namespace Purification
         timer_->push("P^4 computation");
 
         
-        gpuBLAS::SymMatrixMatrixProduct(cudart_ ,lcu_, 1.0, P2_, P2_, 0.0, P4_);
-        gpuBLAS::Hadamard(cudart_, P2_diag_, P2_diag_, P4_diag_);  
-        Purification_kernel::SymmetrizedON2ScalingProductGPU(n_, P2_diag_.gpu_data(), P2_.gpu_data(),
-            P2_diag_.gpu_data(), P2_.gpu_data(), P4_diag_.gpu_data(), P4_.gpu_data(), gridSize_);
+        gpuBLAS::MPSymMatrixMatrixMultiplication(cudart_,P2_diag_, P2_, P2_diag_, P2_, P4_diag_, P4_);
         // update diagonal
         UpdateDiagonal(P4_diag_, P4_);
         traceP4_ = ComputeTrace(P4_diag_);

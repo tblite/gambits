@@ -6,14 +6,14 @@
 
 namespace Purification
 {
-    using namespace tcgmtensor; 
+    using namespace tcgmtensor;
     namespace gpuBLAS
     {
         using namespace tcgmtensor::gpu;
     }
     namespace cpuBLAS
     {
-        using namespace tcgmtensor::cpu;    
+        using namespace tcgmtensor::cpu;
     }
-           
+
 } // namespace Purification

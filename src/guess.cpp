@@ -3,12 +3,13 @@
 namespace Purification
 {
 
-    // cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
-    //  This estimates the max and min eigenvalues of matrix H using
-    //  Gershgorin's circle theorem
-    //  additionally the estimate for the chemical potential is provided
-    //  via mu=tr(H)/N
-    // cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+    /// @brief Get an estimate of the Fermi level as well as the maximaal and minimal Fock Matrix entry
+    /// @details This estimates the max and min eigenvalues of matrix H using Gershgorin's circle theorem
+    //  additionally the estimate for the chemical potential is provided via mu=tr(H)/N
+    /// @param Fock : Fock Matrix object
+    /// @param cpot : Fermi Level
+    /// @param hmax : Maximal Fock Matrix element
+    /// @param hmin  : Minimal Fock Matrix element
     void DensityPurifierBase::GetBoundsGershgorin(Matrix<double> &Fock, double &cpot, double &hmax, double &hmin)
     {
         // set initial values  to something large
@@ -38,6 +39,17 @@ namespace Purification
         cpot /= nfloat; // estimate of chemical potential
     };
 
+    /// @brief Generate Density guess based on Gershgorins model
+    /// @details initial guess, such that FP - PF =0
+    //      The polynomials of ptr, which occur during purification, preserve that
+    //      property of the density matrix, while becoming more pure (or idempotent)
+    //      we use the guess  from 10.1063/1.4943213
+    /// @param EFermi : Fermi level
+    /// @param Fmax : Maximal Fock Matrix element
+    /// @param Fmin : Minimal Fock Matrix element
+    /// @param elnum : number of electrons
+    /// @param Fock : Fock Matrix Object
+    /// @param Dens : Density Matrix object
     void DensityPurifierBase::GetDensityGuess(const double EFermi, const double Fmax, const double Fmin, const double elnum, Matrix<double> &Fock, Matrix<double> &Dens)
     {
         double nfloat = (double)Dens.shape().first;
