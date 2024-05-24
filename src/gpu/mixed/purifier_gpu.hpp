@@ -88,6 +88,13 @@ namespace Purification
       /////////////////////////////////////////////////
       double MixedStepTRS4() override;
 
+      /////////////////////////////////////////////////
+      /// \fn MwWeeneyUpdate()
+      /// \brief updates P and returns new traceP
+      /// \details update as: 3P^2 - 2P^3 
+      /////////////////////////////////////////////////
+      virtual double McWeeneyUpdate(const double) override;
+
 
     public:
       // constructors
@@ -105,7 +112,7 @@ namespace Purification
       /// \param[in] dogpu    : use  GPU or not
       /// \param[in] io       : where is the density come from (is memory on host or on device?)
       /////////////////////////////////////////////////
-      DensityPurifierGPUMixed(const size_t ndim, bool trs4) ;
+      DensityPurifierGPUMixed(const size_t ndim, int nP) ;
       ~DensityPurifierGPUMixed() ;
 
       void SetDensity(Matrix<double>& Dens) override;

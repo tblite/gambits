@@ -4,8 +4,8 @@
 
 namespace Purification
 {
-    DensityPurifierGPUMixed::DensityPurifierGPUMixed(const size_t ndim, bool trs4)  : 
-    DensityPurifierGPUBase{ndim, trs4},
+    DensityPurifierGPUMixed::DensityPurifierGPUMixed(const size_t ndim, int nP)  : 
+    DensityPurifierGPUBase{ndim, nP},
     P_(Shape(ndim, ndim)), P_diag_(ndim),
     P2_(Shape(ndim, ndim)),P2_diag_(ndim)
     {
@@ -24,6 +24,14 @@ namespace Purification
         P4_diag_ = Vector<double>(n_, 0.0);
         P4_.copy2device(cudart_);
         P4_diag_.copy2device(cudart_);
+      }
+
+      if(nP == 3)
+      {
+        P3_ = Matrix<float>(Shape(n_, n_), 0.0);
+        P3_diag_ = Vector<double>(n_, 0.0);
+        P3_.copy2device(cudart_);
+        P3_diag_.copy2device(cudart_);
       }
       timer_->pop();
     };

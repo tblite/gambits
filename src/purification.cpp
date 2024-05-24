@@ -56,22 +56,18 @@ namespace Purification
                       const int PurificationType, const int PurificationMode, const int PurificationPrecision, size_t printlevel)
   {
     DensityPurifierBase *ptr;
-    bool trs4 = false;
-    if (PurificationType == PURIFICATION_TYPE_TRS4)
-      trs4 = true;
-    else if (PurificationType == PURIFICATION_TYPE_TC2 )
-      trs4 = false;
-    else 
+    int nP = PurificationType;
+    if (nP <= 1 or nP > 4)
     {
-      printf("Incorrect purification method.");
-      printf("%i",PurificationType);
+      throw std::runtime_error("Incorrect purification method.");
     }
+ 
 
     int igpu; 
 
     if (PurificationMode == PURIFICATION_RUN_DEFAULT)
     {
-      if (nmo < 70)
+      if (nmo < 720)
         igpu = PURIFICATION_RUN_CPU;
       else
         igpu = PURIFICATION_RUN_GPU;
@@ -88,19 +84,19 @@ namespace Purification
         {
         case (PURIFICATION_PRECISION_FP32):
             if (printlevel > 0) printf("(single precision) ");
-            ptr = new DensityPurifierCPU<float>(nmo, trs4);
+            ptr = new DensityPurifierCPU<float>(nmo, nP);
             break;
         case (PURIFICATION_PRECISION_FP64):
             if (printlevel > 0) printf("(double precision) ");
-            ptr = new DensityPurifierCPU<double>(nmo, trs4);
+            ptr = new DensityPurifierCPU<double>(nmo, nP);
             break;
         case (PURIFICATION_PRECISION_MIXED):
             if (printlevel > 0) printf("(double precision) ");
-            ptr = new DensityPurifierCPU<double>(nmo, trs4);
+            ptr = new DensityPurifierCPU<double>(nmo, nP);
             break;
         case (PURIFICATION_PRECISION_APPROX_FP64_ON2):
             if (printlevel > 0) printf("(approximate double precision with O(N^2) scaling) ");
-            ptr = new DensityPurifierCPU<double>(nmo, trs4);
+            ptr = new DensityPurifierCPU<double>(nmo, nP);
             break;
         }
         break;
@@ -110,15 +106,15 @@ namespace Purification
         {
         case (PURIFICATION_PRECISION_FP32):
             if (printlevel > 0) printf("(single precision) ");
-            ptr = new DensityPurifierGPU<float>(nmo, trs4);
+            ptr = new DensityPurifierGPU<float>(nmo, nP);
             break;
         case (PURIFICATION_PRECISION_FP64):
             if (printlevel > 0) printf("(double precision) ");
-            ptr = new DensityPurifierGPU<double>(nmo, trs4);
+            ptr = new DensityPurifierGPU<double>(nmo, nP);
             break;
         case (PURIFICATION_PRECISION_MIXED):
             if (printlevel > 0) printf("(mixed precision scheme) ");
-            ptr = new DensityPurifierGPUMixed(nmo, trs4);
+            ptr = new DensityPurifierGPUMixed(nmo, nP);
             break;
         }
       break;

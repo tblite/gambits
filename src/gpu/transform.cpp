@@ -6,7 +6,7 @@ namespace Purification
     void DensityPurifierGPUBase::TransformAO2MO(Matrix<double>& Fock)
     {
        
-        if (n_ < (size_t)1500)
+        if (n_ < (size_t)700)
         {
             timer_->push("Transform Basis AO2MO CPU");
             cpuBLAS::MatrixMatrixProduct(Fock, X_, tmp_);
@@ -32,7 +32,7 @@ namespace Purification
     void DensityPurifierGPUBase::TransformMO2AO(Matrix<double>& Dens)
     {
         timer_->push("Transform Basis MO2AO");
-        if (n_ < 1500)
+        if (n_ < 700)
         {
             Dens.copy2host(cudart_);
             cpuBLAS::MatrixMatrixProduct(Dens, X_, tmp_, 1.0, 0.0, "N", "T");

@@ -71,6 +71,13 @@ namespace Purification
       /////////////////////////////////////////////////
       double MixedStepTRS4() = 0;
 
+      /////////////////////////////////////////////////
+      /// \fn MwWeeneyUpdate()
+      /// \brief updates P and returns new traceP
+      /// \details update as: 3P^2 - 2P^3 
+      /////////////////////////////////////////////////
+      virtual double McWeeneyUpdate(const double) = 0 ;
+
 
     public:
       // constructors
@@ -88,7 +95,7 @@ namespace Purification
       /// \param[in] dogpu    : use  GPU or not
       /// \param[in] io       : where is the density come from (is memory on host or on device?)
       /////////////////////////////////////////////////
-      DensityPurifierGPUBase(const size_t ndim, bool trs4) :  DensityPurifierBase{ndim, trs4}, cudart_{ndim,6}, tmp_(Shape(ndim, ndim)) {};
+      DensityPurifierGPUBase(const size_t ndim, int nP) :  DensityPurifierBase{ndim, nP}, cudart_{ndim,6}, tmp_(Shape(ndim, ndim)) {};
       virtual ~DensityPurifierGPUBase() 
       {
         cudaError_t istat = cudaGetLastError();

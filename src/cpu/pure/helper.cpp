@@ -92,10 +92,32 @@ namespace Purification
         return traceP_;
     }
 
+    template<typename T>
+    double DensityPurifierCPU<T>::McWeeneyUpdate(const double nel)
+    {
+        timer_->push("McWeeney Update");
+        traceP3_ = this->GetP3();
+        cpuBLAS::CopyVectors(P2_,P_);
+        cpuBLAS::ScaleVector(3.0, P_);
+        cpuBLAS::AddVectors(-2.0, P3_, P_);
+
+        traceP_ = 3.0*tracePP_ - 2.0 * traceP3_;
+        cpuBLAS::ScaleVector(nel/traceP_, P_);
+        traceP_ = this->GetTraceP();
+        IsPP_ = false;
+        IsP3_ = false;
+        timer_->pop();
+
+        return traceP_;
+
+    }
+
     template double DensityPurifierCPU<double>::LowerOccup2();
     template double DensityPurifierCPU<float>::LowerOccup2();
     template double DensityPurifierCPU<double>::RaiseOccup2();
     template double DensityPurifierCPU<float>::RaiseOccup2();
+    template double DensityPurifierCPU<double>::McWeeneyUpdate(const double);
+    template double DensityPurifierCPU<float>::McWeeneyUpdate(const double);
     template void DensityPurifierCPU<double>::UpdateDiagonal(Matrix<double>&);
     template void DensityPurifierCPU<float>::UpdateDiagonal(Matrix<float>&);
 

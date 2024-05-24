@@ -4,8 +4,8 @@
 namespace Purification
 {
     template<typename T>
-    DensityPurifierGPU<T>::DensityPurifierGPU(const size_t ndim, bool trs4)  : 
-    DensityPurifierGPUBase{ndim, trs4},
+    DensityPurifierGPU<T>::DensityPurifierGPU(const size_t ndim, int nP)  : 
+    DensityPurifierGPUBase{ndim, nP},
     P_{Shape(ndim, ndim), 0.0}, P2_{Shape(ndim, ndim), 0.0}
     {
       timer_ = new GPUTimer();
@@ -17,6 +17,11 @@ namespace Purification
         P3_.copy2device(cudart_);
         P4_ = Matrix<T>(Shape(n_, n_), 0.0);
         P4_.copy2device(cudart_);
+      }
+      if (nP == 3)
+      {
+        P3_ = Matrix<T>(Shape(n_, n_), 0.0);
+        P3_.copy2device(cudart_);
       }
     };
 

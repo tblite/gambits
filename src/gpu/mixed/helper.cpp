@@ -100,4 +100,26 @@ namespace Purification
         return traceP_;
     }
 
+    double DensityPurifierGPUMixed::McWeeneyUpdate(const double nel)
+    {
+        timer_->push("McWeeney Update");
+        traceP3_ = this->GetP3();
+
+        gpuBLAS::CopyVectors(cudart_, P2_, P_);
+        gpuBLAS::ScaleVector(cudart_, 3.0, P_);
+        gpuBLAS::AddVectors(cudart_, -2.0, P3_, P_);
+
+        gpuBLAS::CopyVectors(cudart_, P2_diag_, P_diag_);
+        gpuBLAS::ScaleVector(cudart_, 3.0, P_diag_);
+        gpuBLAS::AddVectors(cudart_, -2.0, P3_diag_, P_diag_);
+
+        traceP_ = 3.0*tracePP_ - 2.0 * traceP3_;
+        IsPP_ = false;
+        IsP3_ = false;
+        timer_->pop();
+
+        return traceP_;
+
+    }
+
 } // namespace Purification

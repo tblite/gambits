@@ -45,7 +45,8 @@ class DensityPurifierBase
       size_t n_; 
       size_t n2_;
       
-      bool trs4_;
+      int type_ = PURIFICATION_TYPE_NONE;
+      bool trs4_ = false;
       Matrix<double> X_;
       
       Timer* timer_;
@@ -77,6 +78,15 @@ class DensityPurifierBase
       /// \param[in] maxit : maximum number of iterations
       /////////////////////////////////////////////////
       int PurifyTc2(const double ElNum,const double thre_idempotency,const int maxit);
+
+      /////////////////////////////////////////////////
+      /// \fn size_t PurifyMcWeeney(const double ElNum,const double thre_idempotency,const int maxit);
+      /// \brief 
+      /// \param[in] ElNum : electron number
+      /// \param[in] thre_idempotency : convergence criterion for idempotency
+      /// \param[in] maxit : maximum number of iterations
+      /////////////////////////////////////////////////
+      int PurifyMcWeeney(const double ElNum,const double thre_idempotency,const int maxit);
       
       /////////////////////////////////////////////////
       /// \fn double GetGamma(const double)
@@ -87,14 +97,18 @@ class DensityPurifierBase
       /////////////////////////////////////////////////
       double GetGamma(const double);   // get gamma
 
+      
+
     public:
 
       int Purify(const double elnum) 
       {
-        if (trs4_)
+        if (type_ == PURIFICATION_TYPE_TRS4)
           return this->PurifyTrs4(elnum, ctx->thrPP, ctx->maxiter);
-        else
+        else if ( type_ == PURIFICATION_TYPE_TC2)
           return this->PurifyTc2(elnum, ctx->thrPP, ctx->maxiter);
+        else
+          return this->PurifyMcWeeney(elnum, ctx->thrPP, ctx->maxiter);
       };
 
       virtual void TransformAO2MO(Matrix<double>& F);
@@ -182,6 +196,13 @@ class DensityPurifierBase
       /// \details update as: P=F+gamma*G, performs no matrix multiply (uses stored matrices)
       /////////////////////////////////////////////////
       virtual double MixedStepTRS4() = 0;
+      
+      /////////////////////////////////////////////////
+      /// \fn MwWeeneyUpdate()
+      /// \brief updates P and returns new traceP
+      /// \details update as: 3P^2 - 2P^3 
+      /////////////////////////////////////////////////
+      virtual double McWeeneyUpdate(const double) = 0;
 
     public:
       // constructors
@@ -199,7 +220,7 @@ class DensityPurifierBase
       /// \param[in] dogpu    : use  GPU or not
       /// \param[in] io       : where is the density come from (is memory on host or on device?)
       /////////////////////////////////////////////////
-      DensityPurifierBase(const size_t ndim, bool trs4) :  n_{ndim}, n2_{ndim*ndim}, trs4_{trs4}, X_(Shape(ndim, ndim)) {};
+      DensityPurifierBase(const size_t ndim, int nP) :  n_{ndim}, n2_{ndim*ndim}, X_(Shape(ndim, ndim)), type_{nP} { if (nP == 4) trs4_ = true;};
       virtual ~DensityPurifierBase() {X_.release_gpu_ptr();};
       
       virtual void GetBoundsGershgorin(Matrix<double>& Fock, double& cpot, double& hmax, double& hmin);

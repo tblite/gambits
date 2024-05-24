@@ -98,7 +98,14 @@ namespace Purification
       /// \brief updates P (exactly setting occupation) and returns new traceP
       /// \details update as: P=F+gamma*G, performs no matrix multiply (uses stored matrices)
       /////////////////////////////////////////////////
-      double MixedStepTRS4() override;
+      virtual double MixedStepTRS4() override;
+
+      /////////////////////////////////////////////////
+      /// \fn MwWeeneyUpdate()
+      /// \brief updates P and returns new traceP
+      /// \details update as: 3P^2 - 2P^3 
+      /////////////////////////////////////////////////
+      virtual double McWeeneyUpdate(const double) override;
 
 
     public:
@@ -117,7 +124,7 @@ namespace Purification
       /// \param[in] dogpu    : use  GPU or not
       /// \param[in] io       : where is the density come from (is memory on host or on device?)
       /////////////////////////////////////////////////
-      DensityPurifierCPU(const size_t ndim, bool trs4) ;
+      DensityPurifierCPU(const size_t ndim, int nP) ;
       ~DensityPurifierCPU() ;
 
       void SetDensity(Matrix<double>& Dens) override;

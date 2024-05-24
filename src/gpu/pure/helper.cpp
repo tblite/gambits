@@ -89,10 +89,33 @@ namespace Purification
         return traceP_;
     }
 
+    template<typename T>
+    double DensityPurifierGPU<T>::McWeeneyUpdate(const double nel)
+    {
+        timer_->push("McWeeney Update");
+        traceP3_ = this->GetP3();
+
+        gpuBLAS::CopyVectors(cudart_, P2_, P_);
+        gpuBLAS::ScaleVector(cudart_, 3.0, P_);
+        gpuBLAS::AddVectors(cudart_, -2.0, P3_, P_);
+
+        traceP_ = 3.0*tracePP_ - 2.0 * traceP3_;
+        gpuBLAS::ScaleVector(cudart_, nel/traceP_, P_);
+        traceP_ = nel;
+        IsPP_ = false;
+        IsP3_ = false;
+        timer_->pop();
+
+        return traceP_;
+
+    }
+
     template double DensityPurifierGPU<double>::LowerOccup2();
     template double DensityPurifierGPU<float>::LowerOccup2();
     template double DensityPurifierGPU<double>::RaiseOccup2();
     template double DensityPurifierGPU<float>::RaiseOccup2();
+    template double DensityPurifierGPU<double>::McWeeneyUpdate(const double);
+    template double DensityPurifierGPU<float>::McWeeneyUpdate(const double);
     template void DensityPurifierGPU<double>::UpdateDiagonal(Matrix<double>&);
     template void DensityPurifierGPU<float>::UpdateDiagonal(Matrix<float>&);
 

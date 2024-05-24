@@ -18,10 +18,12 @@
 #include <cstddef>
 typedef std::size_t size_t;
 
-// 2nd order or 4th order purification
+// 2nd order, 3rd order or 4th order purification
 #define PURIFICATION_TYPE_NONE 0 // noe - use diag in SCF
-#define PURIFICATION_TYPE_TC2  1
-#define PURIFICATION_TYPE_TRS4 2
+#define PURIFICATION_TYPE_TC2  2
+#define PURIFICATION_TYPE_MCWEENEY 3
+#define PURIFICATION_TYPE_TRS4 4
+
 
 // allocate memory for the passed back matrix (option NONE) or use the memory provided
 #define PURIFICATION_IO_HOST_FP64   0
