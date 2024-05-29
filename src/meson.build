@@ -1,6 +1,7 @@
 subdir('cpu')
-subdir('gpu')
-
+if gpu == true
+    subdir('gpu')
+endif
 
 srcs += files(
     'guess.cpp',

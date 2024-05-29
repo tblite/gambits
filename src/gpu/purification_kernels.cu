@@ -1,14 +1,8 @@
 /* purification.cu */
 /* Routines for  purification includin  purification including purifier class */
-
-#include <stdio.h>
-#include <cstring>
+#pragma warning(disable:2282)
 // #include "printmat.h" //DEBUG
 #include "purification_kernels.h"
-
-#include <cuda_runtime.h>
-#include "cublas_v2.h"
-#include "../tcgmblas_wrap.hpp"
 
 namespace Purification
 {
@@ -64,24 +58,6 @@ namespace Purification
                 Dens[id * ndim + id] = diag[id];
             }
             __syncthreads();
-        }
-
-        // computes scale*0.5*(d*A+A*d)
-        __global__ static void SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed(unsigned long long ndim, const double scale, const double *diag,
-                                                                                  const float *matrixIn, float *matrixOut)
-        {
-            // unsigned long long id = blockDim.x < ndim ? (blockIdx.x*blockDim.x)%ndim+threadIdx.x : threadIdx.x  ;
-            // unsigned long long jd = blockDim.x < ndim ? (blockIdx.x*blockDim.x)/ndim : blockIdx.x ;
-            // A.1 B.1 C.1
-            // A.2 B.2 C.2
-            // A.3 B.3 C.3
-            unsigned long long id = blockIdx.y;
-            unsigned long long jd = threadIdx.x + blockIdx.x * blockDim.x;
-            // 0.5*(matrix * diag + matrix^T * diag)
-            if (id < ndim && jd < ndim)
-            {
-                matrixOut[id * ndim + jd] += ((float)(0.5 * scale * (diag[id] + diag[jd])) * matrixIn[id * ndim + jd]);
-            }
         }
 
         // GPU kernel to bring diagonal elements back into [0,1] range
@@ -192,38 +168,5 @@ namespace Purification
         // symmetrization enforces symmetric matrices as output
         // miniscules denote diagonal matrices, A's full matrix without diagonal
         
-        /// @brief computes 0.5*(d1*A2+A2*d1) + 0.5*(d2*A1+A1*d2) and symmetrizes output Matrix
-        /// @param n 1 D dimension
-        /// @param d_diag1 FP64 vector with diagonal values
-        /// @param d_matrix1 FP32 matrix with off-diagonal values
-        /// @param d_diag2 FP64 vector with diagonal values
-        /// @param d_matrix2 FP32 matrix with off-diagonal values
-        /// @param d_diag_out FP64 vector with diagonal values 
-        /// @param d_matrix_out FP32 matrix with off-diagonal values [output] 
-        /// @param gridSize gridSize to be used
-        void SymmetrizedON2ScalingProductGPU(const unsigned long long n, const double *d_diag1, const float *d_matrix1,
-                                             const double *d_diag2, const float *d_matrix2, double *d_diag_out, float *d_matrix_out, const int gridSize)
-        {
-
-            // diagonal * diagonal
-            // ElementWiseProduct<<<gridSize,blockSize>>>(n,d_diag1,d_diag2,d_diag_out);
-
-            dim3 nThreadsPerBlock(blockSize, 1);
-            dim3 nBlocksPerGrid(ceil((double)(n) / double(blockSize)), n);
-            // diagonal * offdiagonal
-            if (d_diag1 == d_diag2 && d_matrix1 == d_matrix2)
-            {
-                double two = 2.0;
-                SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed<<<nBlocksPerGrid, nThreadsPerBlock>>>(n, two, d_diag1, d_matrix1, d_matrix_out);
-            }
-            else
-            {
-                double one = 1.0;
-                SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed<<<nBlocksPerGrid, nThreadsPerBlock>>>(n, one, d_diag1, d_matrix2, d_matrix_out);
-                SymmetrizedDiagonalMatrixMatrixProductKernel_Mixed<<<nBlocksPerGrid, nThreadsPerBlock>>>(n, one, d_diag2, d_matrix1, d_matrix_out);
-            }
-            SymmetrizeMatrix<<<nBlocksPerGrid, nThreadsPerBlock>>>(n, d_matrix_out);
-        }
-
     } // namespace Purification_kernel
 } // namespace Purification

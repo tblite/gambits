@@ -28,7 +28,7 @@ namespace Purification
         /// @brief Constructor build parent class, initialize cudart, generate tmp Matrix for trafo
         /// @param ndim dimension of Matrix
         /// @param nP exponenet of denisty matrix needed
-        DensityPurifierGPUBase(const size_t ndim, int nP) : DensityPurifierBase{ndim, nP}, cudart_{ndim, 6}, tmp_(Shape(ndim, ndim)){};
+        DensityPurifierGPUBase(const size_t ndim, int nP) : DensityPurifierBase{ndim, nP}, cudart_{ndim, 6}, tmp_(Shape(ndim, ndim)) {};
         /// @brief Destructor delete context and timer pointers
         virtual ~DensityPurifierGPUBase()
         {
@@ -52,7 +52,7 @@ namespace Purification
         /// @param hmax : Maximal Fock Matrix element
         /// @param hmin  : Minimal Fock Matrix element 
         // %ToDo currently not on GPU
-        //virtual void GetBoundsGershgorin(Matrix<double> &Fock, double &cpot, double &hmax, double &hmin) override;
+        virtual void GetBoundsGershgorin(Matrix<double> &Fock, double &cpot, double &hmax, double &hmin) override;
 
         /// @brief Generate Density guess based on Gershgorins model, copies density to device
         /// @param EFermi : Fermi level

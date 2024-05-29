@@ -89,6 +89,10 @@ namespace Purification
             }
             break;
         case (PURIFICATION_RUN_GPU):
+        #ifndef _CUDA
+            throw std::runtime_error("This binary is compiled without GPU support."); 
+        #endif
+        #ifdef _CUDA
             if (printlevel > 0)
                 printf("| Purification run on GPU ");
             switch (PurificationPrecision)
@@ -110,6 +114,7 @@ namespace Purification
                 break;
             }
             break;
+        #endif
         }
         // Create context object within method object
         ptr->AddEntryTimer("Create Context.");
@@ -170,7 +175,7 @@ namespace Purification
         else
         {
             if (ptr->ctx->prlevel > 0)
-                ptr->ctx->error("| Density matrix not purified within a total of %d matrix multiplies\n", ptr->ctx->maxiter);
+                ptr->ctx->error("| Density matrix not purified within a total of "+std::to_string(nmatmul)+" matrix multiplies\n");
         }
 
         // Retrieve Density Matrix from method object

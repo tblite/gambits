@@ -25,39 +25,17 @@ namespace Purification
       }
     };
 
-  template<>
-  void DensityPurifierGPU<float>::SetDensity(Matrix<double>& Dens)
-  {
-    Dens.copy2host(cudart_);
-    for (size_t i = 0 ; i < n2_ ; i++)
-    {
-      P_.data()[i] = (float)Dens.data()[i];
-    }
-    P_.copy2device(cudart_);
-  }
 
-  template<>
-  void DensityPurifierGPU<double>::SetDensity(Matrix<double>& Dens)
+  template<typename T>
+  void DensityPurifierGPU<T>::SetDensity(Matrix<double>& Dens)
   {
     gpuBLAS::CopyVectors(cudart_, Dens, P_);
   }
 
-  template<>
-  void DensityPurifierGPU<float>::GetDensity(Matrix<double>& Dens)
-  {
-    P_.copy2host(cudart_);
-    Dens.copy2host(cudart_);
-    for (size_t i = 0 ; i < n2_ ; i++)
-    {
-      Dens.data()[i] = (double)P_.data()[i];
-    }
-  }
-
-  template<>
-  void DensityPurifierGPU<double>::GetDensity(Matrix<double>& Dens)
+  template<typename T>
+  void DensityPurifierGPU<T>::GetDensity(Matrix<double>& Dens)
   {
     gpuBLAS::CopyVectors(cudart_, P_, Dens);
-    P_.copy2host(cudart_);
     Dens.copy2host(cudart_);
   }
 
@@ -68,5 +46,9 @@ namespace Purification
     };
     template class  DensityPurifierGPU<double>;
     template class  DensityPurifierGPU<float>;
+    template void DensityPurifierGPU<float>::SetDensity(Matrix<double>& Dens);
+    template void DensityPurifierGPU<double>::SetDensity(Matrix<double>& Dens);
+    template void DensityPurifierGPU<float>::GetDensity(Matrix<double>& Dens);
+    template void DensityPurifierGPU<double>::GetDensity(Matrix<double>& Dens);
   
 } // namespace Purification

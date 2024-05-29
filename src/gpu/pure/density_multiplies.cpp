@@ -15,14 +15,19 @@ namespace Purification
         }
         tracePP_ = 0.0;
         // use cudaEvents for timings
-        timer_->push("PP computation");
+       
 
         tracePP_ = 0.0;
 
         // gemm on GPU introduces noise and causes symmetry breaking - use symm for now (we could also symmetrize)
-        //P_.print();
+        //P_.print(); 
+        timer_->push("SYMM");
         gpuBLAS::SymMatrixMatrixProduct(cudart_, lcu_, 1.0, P_, P_, 0.0, P2_);
+        timer_->pop();
+        timer_->push("Update");
         UpdateDiagonal(P2_);
+        timer_->pop();
+        timer_->push("Trace");
         tracePP_ = ComputeTrace(P2_);
             
         timer_->pop();

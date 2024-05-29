@@ -12,11 +12,15 @@ namespace Purification
         {
             return tracePP_;
         }
-        tracePP_ = 0.0;
-        timer_->push("PP computation");
+
+        timer_->push("SYMM");
         tracePP_ = 0.0;
         gpuBLAS::MPSymMatrixMatrixMultiplication(cudart_,P_diag_, P_, P_diag_, P_, P2_diag_, P2_);
+        timer_->pop();
+        timer_->push("Update");
         UpdateDiagonal(P2_diag_, P2_);
+        timer_->pop();
+        timer_->push("Trace");
         tracePP_ = ComputeTrace(P2_diag_);
 
         timer_->pop();

@@ -3,4 +3,5 @@ srcs += files(
     'helper.cpp',
     'purifier_gpu.cpp',
     'trace.cpp',
+    'transform.cpp',
 )

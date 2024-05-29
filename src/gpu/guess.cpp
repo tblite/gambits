@@ -10,35 +10,35 @@ namespace Purification
     /// @param cpot : Fermi Level
     /// @param hmax : Maximal Fock Matrix element
     /// @param hmin  : Minimal Fock Matrix element
-    //void DensityPurifierGPUBase::GetBoundsGershgorin(Matrix<double> &Fock, double &cpot, double &hmax, double &hmin)
-    //{
-        //// set initial values  to something large
-        //hmin = 9.0e50;
-        //hmax = -9.0e50;
-        //cpot = 0.0e0;
+    void DensityPurifierGPUBase::GetBoundsGershgorin(Matrix<double> &Fock, double &cpot, double &hmax, double &hmin)
+    {
+        // set initial values  to something large
+        hmin = 9.0e50;
+        hmax = -9.0e50;
+        cpot = 0.0e0;
 
-        //size_t n = Fock.shape().first;
-        //Fock.copy2host(cudart_);
+        size_t n = Fock.shape().first;
+        Fock.copy2host(cudart_);
 
-        //Vector<double> diag_ = Fock.get_diagonal();
-        //Vector<double> off_diag_(diag_.size(), 0.0);
-        //Vector<double> one_v(n, 1.0);
+        Vector<double> diag_ = Fock.get_diagonal();
+        Vector<double> off_diag_(diag_.size(), 0.0);
+        Vector<double> one_v(n, 1.0);
 
-        //Fock.set_diagonal(off_diag_);
-        //cpot = diag_.sum();
+        Fock.set_diagonal(off_diag_);
+        cpot = diag_.sum();
 
-        //cpuBLAS::SymMatrixVectorProduct(Fock, one_v, off_diag_);
+        cpuBLAS::SymMatrixVectorProduct(Fock, one_v, off_diag_);
 
-        //Fock.set_diagonal(diag_);
-        //cpuBLAS::AddVectors(-1.0, off_diag_, diag_);
-        //hmin = *std::min_element(diag_.begin(), diag_.end());
+        Fock.set_diagonal(diag_);
+        cpuBLAS::AddVectors(-1.0, off_diag_, diag_);
+        hmin = *std::min_element(diag_.begin(), diag_.end());
 
-        //cpuBLAS::AddVectors(2.0, off_diag_, diag_);
-        //hmax = *std::max_element(diag_.begin(), diag_.end());
+        cpuBLAS::AddVectors(2.0, off_diag_, diag_);
+        hmax = *std::max_element(diag_.begin(), diag_.end());
 
-        //double nfloat = (double)n;
-        //cpot /= nfloat; // estimate of chemical potential
-    //}
+        double nfloat = (double)n;
+        cpot /= nfloat; // estimate of chemical potential
+    }
 
     /// @brief Generate Density guess based on Gershgorins model, copies guess to device
     /// @details initial guess, such that FP - PF =0
