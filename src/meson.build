@@ -1,13 +1,2 @@
-subdir('cpu')
-if gpu == true
-    subdir('gpu')
-endif
-
-srcs += files(
-    'guess.cpp',
-    'purification.cpp',
-    'mcweeney.cpp',
-    'tc2.cpp',
-    'transform.cpp',
-    'trs4.cpp',
-)
+subdir('GPUSolver')
+subdir('purification')

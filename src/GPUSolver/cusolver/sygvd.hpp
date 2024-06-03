@@ -1,0 +1,41 @@
+#pragma once
+#include "cusolver_runtime.hpp"
+#include "../base.hpp"
+#include "../tcgmblas_wrap.hpp"
+namespace gpusolver
+{   
+    template<typename T>
+    class cuSolverSYGVD : public GPUSolver
+    {
+        private:
+            //Runtimes
+            CudaRuntime cudart_;
+            cuSolverRuntime cusolvRT_;
+            
+            //what type of eigenvalue problem do we solve
+            cusolverEigType_t itype_ = CUSOLVER_EIG_TYPE_1;     // A*x = (lambda)*B*x
+            cusolverEigMode_t jobz_ = CUSOLVER_EIG_MODE_VECTOR; // compute eigenvalues and eigenvectors.
+            cublasFillMode_t uplo_ = CUBLAS_FILL_MODE_LOWER;
+            
+            int lwork_;
+            Matrix<T> work_;
+            Vector<int> info_ = Vector<int>(1, 0);
+            const int ndim_;
+
+            void prep_(T* Fock, T* Overlap, T* OEnergies);
+
+            void solve_(T* Fock, T* Overlap, T* OEnergies);
+
+        public:
+            /// @brief [FP64] Solve the general eigenvalue problem, FC = SCe 
+            /// @param Fock Fock Matrix
+            /// @param Overlap Overlap Matrix
+            /// @param orbitalEnergies orbitale Energies as eigenvalues
+            virtual void Solve(T* Fock, const T* Overlap, T* orbitalEnergies) override;
+
+            cuSolverSYGVD(const size_t ndim);
+            ~cuSolverSYGVD();
+            
+            
+    };
+} // namespace cusolverwrap
