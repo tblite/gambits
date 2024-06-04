@@ -1,16 +1,17 @@
 #include "sygvd.hpp"
+#include "cusolver_runtime.hpp"
 
 namespace gpusolver
 {
     template<typename T>
-    cuSolverSYGVD<T>::cuSolverSYGVD(const size_t ndim) :
+    cuSolverSYGVD<T>::cuSolverSYGVD(const int ndim) :
         GPUSolver(), ndim_{ndim}
     {
 
     }
 
     template<typename T>
-    cuSolverSYGVD<>::~cuSolverSYGVD()
+    cuSolverSYGVD<T>::~cuSolverSYGVD()
     {
 
     } 
@@ -23,7 +24,7 @@ namespace gpusolver
         Matrix<T> oen(Shape(ndim_, ndim_), orbitalEnergies, false);
         cudart_.enableAsyncCopy();
         F.copy2device(cudart_);
-        S.copydevice(cudart_);
+        S.copy2device(cudart_);
         oen.copy2device(cudart_);
         cudart_.synchronize();
 
@@ -34,8 +35,7 @@ namespace gpusolver
         info_.copy2device(cudart_);
         cudart_.synchronize();
 
-        get_cusolv_error(cusolverDnSsygvd(cusoolvRT_.getHandle(), itype_, jobz_, uplo_, ndim_, F.gpu_data(), 
-        ndim_, S.gpu_data(), ndim_, oen.gpu_data(), work_.gpu_data(), lwork_, info_.gpu_data()));
+        solve_(F.gpu_data(), S.gpu_data(), oen.gpu_data());
 
         info_.copy2host(cudart_);
         F.copy2host(cudart_);
@@ -48,7 +48,7 @@ namespace gpusolver
     {
         get_cusolv_error(cusolverDnSsygvd_bufferSize(cusolvRT_.getHandle(),
         itype_, jobz_, uplo_, ndim_, Fock, ndim_, Overlap, ndim_, OEnergies,
-        lwork_));
+        &lwork_));
     }
 
     template<>
@@ -56,20 +56,20 @@ namespace gpusolver
     {
         get_cusolv_error(cusolverDnDsygvd_bufferSize(cusolvRT_.getHandle(),
         itype_, jobz_, uplo_, ndim_, Fock, ndim_, Overlap, ndim_, OEnergies,
-        lwork_));
+        &lwork_));
     }
 
     template<>
     void cuSolverSYGVD<float>::solve_(float* Fock, float* Overlap, float* OEnergies)
     {
-        get_cusolv_error(cusolverDnSsygvd(cusoolvRT_.getHandle(), itype_, jobz_, uplo_, ndim_, Fock, 
+        get_cusolv_error(cusolverDnSsygvd(cusolvRT_.getHandle(), itype_, jobz_, uplo_, ndim_, Fock, 
         ndim_, Overlap, ndim_, OEnergies, work_.gpu_data(), lwork_, info_.gpu_data()));
     }
 
     template<>
     void cuSolverSYGVD<double>::solve_(double* Fock, double* Overlap, double* OEnergies)
     {
-        get_cusolv_error(cusolverDnDsygvd(cusoolvRT_.getHandle(), itype_, jobz_, uplo_, ndim_, Fock, 
+        get_cusolv_error(cusolverDnDsygvd(cusolvRT_.getHandle(), itype_, jobz_, uplo_, ndim_, Fock, 
         ndim_, Overlap, ndim_, OEnergies, work_.gpu_data(), lwork_, info_.gpu_data()));
     }
 

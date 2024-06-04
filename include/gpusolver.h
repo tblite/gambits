@@ -1,6 +1,5 @@
 #ifndef GPUSOLVER_H_
 #define GPUSOLVER_H_ 
-#include <cusolverDn.h>
 
 #include <cstddef>
 typedef std::size_t size_t;

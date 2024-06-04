@@ -1,3 +1,4 @@
+#pragma once
 #include <linalg.hpp>
 #include <tcgmblas.hpp>
 #include <tcgmblas.h>

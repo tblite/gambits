@@ -1,8 +1,9 @@
+#ifndef GPUSOLVER_TCGMBLAS_WRAP_
+#define GPUSOLVER_TCGMBLAS_WRAP_
 #include <linalg.hpp>
 #include <tcgmblas.hpp>
 #include <tcgmblas.h>
 #include <timer.hpp>
-#define _CUDA
 #ifdef _CUDA
 #include <runtime.hpp>
 #endif
@@ -22,3 +23,4 @@ namespace gpusolver
     }
 
 } // namespace Purification
+#endif

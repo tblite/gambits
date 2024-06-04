@@ -1,5 +1,5 @@
 subdir('cusolver')
 
 srcs += files(
-    'gpusolver.cpp'
+    'gpusolver.cpp',
 )

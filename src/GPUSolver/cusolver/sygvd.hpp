@@ -1,7 +1,8 @@
-#pragma once
+#ifndef GPUSOLVER_SYGVD_HPP_
+#define GPUSOLVER_SYGVD_HPP_
 #include "cusolver_runtime.hpp"
 #include "../base.hpp"
-#include "../tcgmblas_wrap.hpp"
+#include "tcgmblas_wrap.hpp"
 namespace gpusolver
 {   
     template<typename T>
@@ -18,7 +19,7 @@ namespace gpusolver
             cublasFillMode_t uplo_ = CUBLAS_FILL_MODE_LOWER;
             
             int lwork_;
-            Matrix<T> work_;
+            Vector<T> work_;
             Vector<int> info_ = Vector<int>(1, 0);
             const int ndim_;
 
@@ -33,9 +34,10 @@ namespace gpusolver
             /// @param orbitalEnergies orbitale Energies as eigenvalues
             virtual void Solve(T* Fock, const T* Overlap, T* orbitalEnergies) override;
 
-            cuSolverSYGVD(const size_t ndim);
+            cuSolverSYGVD(const int ndim);
             ~cuSolverSYGVD();
             
             
     };
 } // namespace cusolverwrap
+#endif

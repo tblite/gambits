@@ -1,7 +1,7 @@
-#include "gpusolver.h"
+#include <purification.h>
 #include "base.hpp"
-#include "cuSolver/sygvd.hpp"
-#include "tcgmblas_wrap.hpp"
+#include "cusolver/sygvd.hpp"
+
 
 namespace gpusolver
 {
