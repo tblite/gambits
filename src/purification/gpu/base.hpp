@@ -62,6 +62,9 @@ namespace Purification
         /// @param Fock : Fock Matrix Object
         /// @param Dens : Density Matrix object
         virtual void GetDensityGuess(const double EFermi, const double Fmax, const double Fmin, const double elnum, Matrix<double> &Fock, Matrix<double> &Dens) override;
+
+        ///
+        virtual void GetEnergyWeightedDensity(Matrix<double>& Fock, Matrix<double>& Dens, Matrix<double>& WDens) override;
     };
 
 }

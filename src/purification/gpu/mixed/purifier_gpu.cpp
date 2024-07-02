@@ -11,6 +11,7 @@ namespace Purification
     {
       timer_ = new GPUTimer();
       timer_->push("Copying");
+      cudart_.enableAsyncCopy();
       gridSize_ = cudart_.gridSize(ndim, 2);
       P2_.copy2device(cudart_);
       P2_diag_.copy2device(cudart_);
@@ -40,6 +41,7 @@ namespace Purification
   {
     P_diag_.copy2device(cudart_);
     P_.copy2device(cudart_);
+    cudart_.synchronize();
     Purification_kernel::SetMatrixMixed(cudart_, Dens, P_diag_, P_);
   }
 
@@ -47,6 +49,7 @@ namespace Purification
   {
     Purification_kernel::GetMatrixMixed(cudart_, P_diag_, P_, Dens);
     Dens.copy2host(cudart_);
+    cudart_.synchronize();
   }
 
 

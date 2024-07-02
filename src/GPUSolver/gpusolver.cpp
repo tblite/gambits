@@ -1,29 +1,54 @@
-#include <purification.h>
+#include "gpusolver.h"
 #include "base.hpp"
 #include "cusolver/sygvd.hpp"
 
 
 namespace gpusolver
 {
-    GPUSolver* cuSolverSetupSP(const size_t ndim)
+    GPUSolver* cuSolverSetupSP(const size_t ndim, size_t coeff)
     {
-        return new cuSolverSYGVD<float>(ndim);
+        return new cuSolverSYGVD<float>(ndim, coeff);
     };
 
-    GPUSolver* cuSolverSetupDP(const size_t ndim)
+    GPUSolver* cuSolverSetupDP(const size_t ndim, size_t coeff)
     {
-        return new cuSolverSYGVD<double>(ndim);
+        return new cuSolverSYGVD<double>(ndim, coeff);
     };
 
-    void GPUSolverSolveDP(GPUSolver* ptr, double* Fock, const double* Overlap, double* orbitalEnergies)
+    void GPUSolverSolveDP(GPUSolver* ptr, double* Fock, const double* Overlap, double* orbitalEnergies, int info)
     {
-        ptr->Solve(Fock,  Overlap, orbitalEnergies);
+        info = ptr->Solve(Fock,  Overlap, orbitalEnergies);
     };
     
-    void GPUSolverSolveSP(GPUSolver* ptr, float* Fock, const float* Overlap, float* orbitalEnergies)
+    void GPUSolverSolveSP(GPUSolver* ptr, float* Fock, const float* Overlap, float* orbitalEnergies, int info)
     {
-        ptr->Solve(Fock,  Overlap, orbitalEnergies);
+        info = ptr->Solve(Fock,  Overlap, orbitalEnergies);
     };
+
+    void GPUSolverGetDensityDP(GPUSolver* ptr, const double* coeff, const double* focc, double* Density)
+    {
+        if (ptr->CoeffOnGPU())
+        {
+            ptr->GetDensity(focc, Density);
+        }
+        else
+        {
+            ptr->GetDensity(coeff, focc, Density);
+        }
+    };
+
+    void GPUSolverGetDensitySP(GPUSolver* ptr, const float* coeff, const float* focc, float* Density)
+    {
+        if (ptr->CoeffOnGPU())
+        {
+            ptr->GetDensity(focc, Density);
+        }
+        else
+        {
+            ptr->GetDensity(coeff, focc, Density);
+        }
+    }; 
+
 
     void GPUSolverDelete(GPUSolver* ptr)
     {

@@ -4,6 +4,7 @@ if gpu == true
 endif
 
 srcs += files(
+    'grad.cpp',
     'guess.cpp',
     'purification.cpp',
     'mcweeney.cpp',

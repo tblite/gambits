@@ -6,20 +6,32 @@ namespace gpusolver
 {   
     class GPUSolver
     {
+        protected:
+            bool return_coeff_ = true;
         public:
 
             /// @brief [FP64] Solve the general eigenvalue problem, FC = SCe 
             /// @param Fock Fock Matrix
             /// @param Overlap Overlap Matrix
             /// @param orbitalEnergies orbitale Energies as eigenvalues
-            virtual void Solve(double* Fock, const double* Overlap, double* orbitalEnergies) {};
+            virtual int Solve(double* Fock, const double* Overlap, double* orbitalEnergies) {return -1;};
             /// @brief [FP32] Solve the general eigenvalue problem, FC = SCe
             /// @param Fock Fock Matrix
             /// @param Overlap Overlap Matrix
             /// @param orbitalEnergies orbitale Energies as eigenvalues
-            virtual void Solve(float* Fock, const float* Overlap, float* orbitalEnergies) {}; 
+            virtual int Solve(float* Fock, const float* Overlap, float* orbitalEnergies) {return -1;};
 
-            GPUSolver() {};
+            virtual void GetDensity(const double* focc, double* Density) {};
+
+            virtual void GetDensity(const float* focc, float* Density) {};
+
+            virtual void GetDensity(const double* coeff, const double* focc, double* Density) {};
+
+            virtual void GetDensity(const float* coeff, const float* focc, float* Density) {};
+
+            bool CoeffOnGPU() {return !return_coeff_;};
+
+            GPUSolver(size_t coeff) {if (coeff == 0) return_coeff_ = false;};
             virtual ~GPUSolver() {};
     };
 } // namespace cusolverwrap

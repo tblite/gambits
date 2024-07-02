@@ -4,15 +4,26 @@ namespace gpusolver
 {
     cuSolverRuntime::cuSolverRuntime()
     {
-        get_cusolv_error(cusolverDnCreate(&handle));
-        get_cuda_error(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
-        get_cusolv_error(cusolverDnSetStream(handle, stream));
+        get_cusolv_error(cusolverDnCreate(&handle));   
     }
 
     cuSolverRuntime::~cuSolverRuntime()
     {
         get_cusolv_error(cusolverDnDestroy(handle));
-        get_cuda_error(cudaStreamDestroy(stream));
-        get_cuda_error(cudaDeviceReset());
+    }
+
+    void cuSolverRuntime::setStream(const cudaStream_t& stream)
+    {
+        get_cusolv_error(cusolverDnSetStream(handle, stream));
+    }
+
+    void get_cusolv_ERROR(cusolverStatus_t stat, const char *file, int line)
+    {
+        if (stat != CUSOLVER_STATUS_SUCCESS)
+        {
+            std::cerr << "cuSolver Error: " << stat << std::endl
+                      << "In File: " << file << " at line: " << std::to_string(line) << std::endl;
+            throw std::runtime_error("cuSolver Error");
+        }
     }
 } // namespace gpusolver

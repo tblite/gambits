@@ -193,6 +193,16 @@ namespace Purification
     {
     }
 
+    void GetEnergyWDensityAO(DensityPurifierBase *ptr, const double* F, const double *D, double* WD)
+    {
+        Matrix<double> Fock(ptr->getShape(), F);
+        Matrix<double> Dens(ptr->getShape(), D);
+        Matrix<double> WDens(ptr->getShape(), WD, false);
+        
+
+        ptr->GetEnergyWeightedDensity(Fock, Dens, WDens);
+    }
+
     void DeletePointer(DensityPurifierBase *ptr)
     {
         delete ptr;

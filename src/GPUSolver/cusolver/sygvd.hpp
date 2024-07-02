@@ -9,6 +9,7 @@ namespace gpusolver
     class cuSolverSYGVD : public GPUSolver
     {
         private:
+            
             //Runtimes
             CudaRuntime cudart_;
             cuSolverRuntime cusolvRT_;
@@ -22,19 +23,26 @@ namespace gpusolver
             Vector<T> work_;
             Vector<int> info_ = Vector<int>(1, 0);
             const int ndim_;
-
+            //Save Fock Matrix afterwards, coefficients
+            Matrix<T> Fock_;
             void prep_(T* Fock, T* Overlap, T* OEnergies);
 
             void solve_(T* Fock, T* Overlap, T* OEnergies);
+
+            GPUTimer timer;
 
         public:
             /// @brief [FP64] Solve the general eigenvalue problem, FC = SCe 
             /// @param Fock Fock Matrix
             /// @param Overlap Overlap Matrix
             /// @param orbitalEnergies orbitale Energies as eigenvalues
-            virtual void Solve(T* Fock, const T* Overlap, T* orbitalEnergies) override;
+            virtual int Solve(T* Fock, const T* Overlap, T* orbitalEnergies) override;
 
-            cuSolverSYGVD(const int ndim);
+            virtual void GetDensity(const T* focc, T* Density) override;
+
+            virtual void GetDensity(const T* coeff, const T* focc, T* Density) override;
+
+            cuSolverSYGVD(const int ndim, size_t coeff);
             ~cuSolverSYGVD();
             
             
