@@ -21,7 +21,7 @@ namespace gpusolver
         Fock_.release_gpu_ptr();
         work_.release_gpu_ptr();
         info_.release_gpu_ptr();
-        timer.print_entries();
+        //timer.print_entries();
     } 
 
     template<typename T>
