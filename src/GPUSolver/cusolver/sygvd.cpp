@@ -20,7 +20,7 @@ namespace gpusolver
     {
         Fock_.release_gpu_ptr();
         work_.release_gpu_ptr();
-        info_.release_gpu_ptr();
+        //info_.release_gpu_ptr();
         //timer.print_entries();
     } 
 
@@ -101,9 +101,10 @@ namespace gpusolver
         timer.push("GetDensity");
         Matrix<T> scratch(Shape(ndim_, ndim_));
         Vector<T> focc_(ndim_, focc);
-        Matrix<T> Dens(Shape(ndim_, ndim_), Density,false);
+        Matrix<T> Dens(Shape(ndim_, ndim_), Density, false);
         scratch.copy2device(cudart_);
         focc_.copy2device(cudart_);
+        Fock_.copy2device(cudart_);
         Dens.copy2device(cudart_);
         cudart_.synchronize();
         //rename routine
