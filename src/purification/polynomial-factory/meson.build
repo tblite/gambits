@@ -1,7 +1,9 @@
+if gpu == true
+    subdir('mixed')
+    subdir('custom-gpu-kernel')
+endif
+subdir('pure')
+
 srcs += files(
-    #'density_multiplies.cpp',
-    'polynomial.cpp',
-    'polynomial2.cpp',
-    'polynomial3.cpp',
-    'poly4.cpp',
+    'base.cpp',
 )

@@ -84,6 +84,9 @@ namespace Purification
   extern "C" void SetTransformationMatrix(DensityPurifierBase* ptr,
                                          const double* X);
 
+  extern "C" void SetOrbitalEnergiesMatrix(DensityPurifierBase* ptr, 
+                                           const double* oen);
+
   /////////////////////////////////////////////////
   /// \fn void GetDensityAO(DensityPurifierBase* ptr, const double* F, double* D, const double elnum)
   ///

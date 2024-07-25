@@ -1,14 +1,12 @@
-subdir('cpu')
-if gpu == true
-    subdir('gpu')
-endif
+#subdir('cpu')
+subdir('ao-mo-transform')
+subdir('dmp-schemes')
+subdir('density-guess')
+subdir('polynomial-factory')
+
 
 srcs += files(
+    'base.cpp',
     'grad.cpp',
-    'guess.cpp',
     'purification.cpp',
-    'mcweeney.cpp',
-    'tc2.cpp',
-    'transform.cpp',
-    'trs4.cpp',
 )

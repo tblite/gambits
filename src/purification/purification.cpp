@@ -10,10 +10,8 @@
  */
 
 #include "purification.h"
-#include "cpu/tcgmblas_wrap.hpp"
-#include "gpu/pure/purifier_gpu.hpp"
-#include "cpu/pure/purifier_cpu.hpp"
-#include "gpu/mixed/purifier_gpu.hpp"
+#include "tcgmblas_wrap.hpp"
+#include "base.hpp"
 
 #include <stdio.h>
 #include <cstring>
@@ -58,64 +56,7 @@ namespace Purification
             igpu = PurificationMode;
 
         // create pointer based on runmode and precision
-        switch (igpu)
-        {
-        case (PURIFICATION_RUN_CPU):
-            if (printlevel > 0)
-                printf("| Purification run on CPU ");
-
-            switch (PurificationPrecision)
-            {
-            case (PURIFICATION_PRECISION_FP32):
-                if (printlevel > 0)
-                    printf("(single precision) ");
-                ptr = new DensityPurifierCPU<float>(nmo, nP);
-                break;
-            case (PURIFICATION_PRECISION_FP64):
-                if (printlevel > 0)
-                    printf("(double precision) ");
-                ptr = new DensityPurifierCPU<double>(nmo, nP);
-                break;
-            case (PURIFICATION_PRECISION_MIXED):
-                if (printlevel > 0)
-                    printf("(double precision) ");
-                ptr = new DensityPurifierCPU<double>(nmo, nP);
-                break;
-            case (PURIFICATION_PRECISION_APPROX_FP64_ON2):
-                if (printlevel > 0)
-                    printf("(approximate double precision with O(N^2) scaling) ");
-                ptr = new DensityPurifierCPU<double>(nmo, nP);
-                break;
-            }
-            break;
-        case (PURIFICATION_RUN_GPU):
-        #ifndef _CUDA
-            throw std::runtime_error("This binary is compiled without GPU support."); 
-        #endif
-        #ifdef _CUDA
-            if (printlevel > 0)
-                printf("| Purification run on GPU ");
-            switch (PurificationPrecision)
-            {
-            case (PURIFICATION_PRECISION_FP32):
-                if (printlevel > 0)
-                    printf("(single precision) ");
-                ptr = new DensityPurifierGPU<float>(nmo, nP);
-                break;
-            case (PURIFICATION_PRECISION_FP64):
-                if (printlevel > 0)
-                    printf("(double precision) ");
-                ptr = new DensityPurifierGPU<double>(nmo, nP);
-                break;
-            case (PURIFICATION_PRECISION_MIXED):
-                if (printlevel > 0)
-                    printf("(mixed precision scheme) ");
-                ptr = new DensityPurifierGPUMixed(nmo, nP);
-                break;
-            }
-            break;
-        #endif
-        }
+        ptr = new DensityPurifierBase(nmo, PurificationType, igpu, PurificationPrecision);
         // Create context object within method object
         ptr->AddEntryTimer("Create Context.");
         ptr->ctx = new Context(printlevel, maxit, thrPP);
@@ -124,12 +65,20 @@ namespace Purification
         return ptr;
     }
 
-    /// @brief Set transformatino Matrix for AO7MO Transform to ptr
+    /// @brief Set transformation Matrix for AO/MO Transform to ptr
     /// @param ptr : Pointer to Class storing X
     /// @param X : pointer to transformation Matrix
     void SetTransformationMatrix(DensityPurifierBase *ptr, const double *X)
     {
         ptr->SetTransformation(X);
+    }
+
+    /// @brief Set eigenvalues of the Fockian to the internal variable
+    /// @param ptr : Pointer to Class storing oen_
+    /// @param oen : pointer to transformation Matrix
+    void SetOrbitalEnergiesMatrix(DensityPurifierBase *ptr, const double *oen)
+    {
+        ptr->SetOrbitalEnergies(oen);
     }
 
     /// @brief Build density based on Fock Matrix in AO basis
@@ -142,29 +91,22 @@ namespace Purification
 
         if (ptr->ctx->prlevel > 0)
             printf("Number of electrons: %f \n", ElNum);
+        ptr->SetElNum(ElNum);
         // create Matrix objects based on given pointers for convenience
         Matrix<double> D(ptr->getShape(), Dens, false);
         Matrix<double> F(ptr->getShape(), Fock);
         // Transform Fock matrix to MO basis
         ptr->TransformAO2MO(F);
 
-        // Estimate Fermi leveland maximal elements in Fock Matrix
-        ptr->AddEntryTimer("Gershgorin");
-        double chempot = 0, fmax = 0, fmin = 0;
-        ptr->GetBoundsGershgorin(F, chempot, fmax, fmin);
-        ptr->StopTimer();
-
-        // Generate Density Guess
-        ptr->AddEntryTimer("Guess");
-        ptr->GetDensityGuess(chempot, fmax, fmin, ElNum, F, D);
-        ptr->StopTimer();
+        //Get initial guess Density 
+        ptr->GetInitialDensity(F, D);
 
         // Set Density Guess to method class and potentially transfer to GPU
         ptr->SetDensity(D);
 
         // Purify the density
         int nmatmul;
-        nmatmul = ptr->Purify(ElNum);
+        nmatmul = ptr->Purify();
 
         // Check if the purifcation converged within the given iterations
         if ((nmatmul) < ptr->ctx->maxiter)
@@ -180,8 +122,6 @@ namespace Purification
 
         // Retrieve Density Matrix from method object
         ptr->GetDensity(D);
-        // Reset internal bvalues to prepare for following SCF cycle
-        ptr->Reset();
         // Transform Density to AO basis
         ptr->TransformMO2AO(D);
 

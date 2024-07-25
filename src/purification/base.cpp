@@ -1,0 +1,175 @@
+#include "base.hpp"
+#include "dmp-schemes/schemes.hpp"
+#include "polynomial-factory/pure/poly.hpp"
+#ifdef _CUDA
+    #include "polynomial-factory/mixed/poly.hpp"
+#endif
+#include "ao-mo-transform/pure.hpp"
+#include "ao-mo-transform/incremental.hpp"
+namespace Purification
+{   
+    
+
+    /// @brief Constructor for base class
+    /// @param ndim : dimension = nmo
+    /// @param nP : maximal exponent of Density Matrix needed
+    DensityPurifierBase::DensityPurifierBase(const size_t ndim, const int PurificationType, const int PurificationMode, const int PurificationPrecision) 
+    : n_{ndim}, n2_{ndim * ndim}, X_(Shape(ndim, ndim))
+    {
+        switch(PurificationMode)
+        {
+        case PURIFICATION_RUN_CPU:
+            timer_ = std::make_shared<CPUTimer>();
+            blas_rt_ = std::make_shared<CPURuntime>();
+            trafo_ = std::make_unique<AOMOTransformerPure<cpuBLAS::cpu_BLAS>>(blas_rt_);
+            guess_ = std::make_unique<Gershgorin>(blas_rt_);
+            switch(PurificationPrecision)
+            {
+                case PURIFICATION_PRECISION_FP32:
+                    this->SetScheme<float, cpuBLAS::cpu_BLAS>(PurificationType);
+                    break;
+                case PURIFICATION_PRECISION_FP64:
+                    this->SetScheme<double, cpuBLAS::cpu_BLAS>(PurificationType);
+                    break;
+                case PURIFICATION_PRECISION_MIXED:
+                    trafo_.reset(new AOMOTransformerIncremental<cpuBLAS::cpu_BLAS>(blas_rt_));
+                    this->SetScheme<double, cpuBLAS::cpu_BLAS>(PurificationType);
+                    break;
+            }
+            break;
+        case PURIFICATION_RUN_GPU:
+            timer_ = std::make_shared<GPUTimer>();
+            blas_rt_ = std::make_shared<CudaRuntime>();
+            trafo_ = std::make_unique<AOMOTransformerPure<gpuBLAS::gpu_BLAS>>(blas_rt_);
+            guess_ = std::make_unique<GershgorinGPU>(blas_rt_);
+            switch(PurificationPrecision)
+            {
+                case PURIFICATION_PRECISION_FP32:
+                    this->SetScheme<float, gpuBLAS::gpu_BLAS>(PurificationType);
+                    break;
+                case PURIFICATION_PRECISION_FP64:
+                    this->SetScheme<double, gpuBLAS::gpu_BLAS>(PurificationType);
+                    break;
+                case PURIFICATION_PRECISION_MIXED:
+                    trafo_.reset(new AOMOTransformerIncremental<gpuBLAS::gpu_BLAS>(blas_rt_));
+                    this->SetSchemeMixed<gpuBLAS::gpu_BLAS>(PurificationType);
+                    break;
+            }
+            break;
+
+        }
+        
+    };
+    
+    template<typename T, typename blas_impl>
+    void DensityPurifierBase::SetScheme<T, blas_impl>(const int PurificationType)
+    {
+        switch(PurificationType)
+        {
+            case PURIFICATION_TYPE_TC2:
+                poly_ = std::make_shared<PolynomialFactory2<T,blas_impl>>(n_, blas_rt_, timer_);
+                dmp_ = std::make_unique<SP2NiklassonNew>();
+                break;
+            case PURIFICATION_TYPE_TRS4:
+                poly_ = std::make_shared<PolynomialFactory4<T,blas_impl>>(n_, blas_rt_, timer_);
+                dmp_ = std::make_unique<TRS4Niklasson>();
+                break;
+        }
+    }
+
+    template<typename blas_impl>
+    void DensityPurifierBase::SetSchemeMixed<blas_impl>(const int PurificationType)
+    {
+        switch(PurificationType)
+        {
+            case PURIFICATION_TYPE_TC2:
+                poly_ = std::make_shared<Mixed::PolynomialFactory2<blas_impl>>(n_, blas_rt_, timer_);
+                dmp_ = std::make_unique<SP2NiklassonNew>();
+                break;
+            case PURIFICATION_TYPE_TRS4:
+                poly_ = std::make_shared<Mixed::PolynomialFactory4<blas_impl>>(n_, blas_rt_, timer_);
+                dmp_ = std::make_unique<TRS4Niklasson>();
+                break;
+        }
+    }
+    /// @brief Constructor for base class
+    /// @param ndim : dimension = nmo
+    /// @param nP : maximal exponent of Density Matrix needed
+    DensityPurifierBase::~DensityPurifierBase()
+    {
+        X_.release_gpu_ptr();
+    };
+
+    int DensityPurifierBase::Purify()
+    {
+        return this->dmp_->Purify(this->ctx, poly_, this->elnum_);
+    };
+
+    /// @brief Set transformation matrix to class variable
+    /// @param X
+    void DensityPurifierBase::SetTransformation(const double *X)
+    {
+        X_ = std::move(Matrix<double>(Shape(n_, n_), X));
+        trafo_->SetTranformationMatrix(X_);
+    };
+
+    /// @brief Set vector containing eigenvalues of the Fockian
+    /// @param oen
+    void DensityPurifierBase::SetOrbitalEnergies(const double *oen)
+    {
+       // guess_.reset(new OrbitalEnergyGuess(blas_rt_));
+        Vector<double> vec(n_, oen);
+        guess_->GetOrbitalEnergies(vec);
+    };
+
+    void DensityPurifierBase::GetInitialDensity(Matrix<double> &F, Matrix<double> &Dens)
+    {
+        guess_->GetInitialDensity(F, Dens, this);
+    }
+
+    /// @brief print the timings
+    void DensityPurifierBase::printTimings()
+    {
+        timer_->print_entries();
+    }
+
+    /// @brief add an etry to teh timer through the class
+    /// @param str : Label of timer entry
+    void DensityPurifierBase::AddEntryTimer(std::string str)
+    {
+        timer_->push(str);
+    };
+
+    /// @brief Stop last timer entry
+    void DensityPurifierBase::StopTimer()
+    {
+        timer_->pop();
+    };
+
+    /// @brief Return the shape of the Density matrices
+    /// @return Shape object with density matrix dimensions
+    Shape DensityPurifierBase::getShape()
+    {
+        return Shape(n_, n_);
+    };
+    
+    void DensityPurifierBase::SetDensity(Matrix<double>& Dens)
+    {
+        poly_->SetDensity(Dens);
+    };
+
+    void DensityPurifierBase::GetDensity(Matrix<double>& Dens)
+    {
+        poly_->GetDensity(Dens);
+    };
+
+    void DensityPurifierBase::TransformAO2MO(Matrix<double>& Fock)
+    {
+        trafo_->TransformAO2MO(Fock);
+    };
+
+    void DensityPurifierBase::TransformMO2AO(Matrix<double>& Dens)
+    {
+        trafo_->TransformMO2AO(Dens);
+    };
+}

@@ -1,0 +1,69 @@
+#pragma once
+#include "../tcgmblas_wrap.hpp"
+#include "../context/context.hpp"
+#include "../polynomial-factory/base.hpp"
+#include "../density-guess/guesses.hpp"
+
+//#include "../base.hpp"
+namespace Purification
+{
+    class DensityPurifierBase;
+    
+
+    class DMPSchemeBase{
+        protected:
+            size_t iter_ = 0;
+        public:
+            DMPSchemeBase() = default;
+            virtual ~DMPSchemeBase() ;
+            virtual int Purify(Context* ctx, std::shared_ptr<PolynomialFactory>& poly, const double elnum) = 0;
+            size_t getIter() {return iter_;};
+    };
+
+    class SP2Niklasson : public DMPSchemeBase
+    {   
+        public:
+            SP2Niklasson(): DMPSchemeBase() {};
+            ~SP2Niklasson() {};
+            int Purify(Context* ctx, std::shared_ptr<PolynomialFactory>& poly, const double elnum) override;
+        
+    };
+
+    class SP2NiklassonAccelerated : public DMPSchemeBase
+    {   
+        protected:
+            std::shared_ptr<DMPDensityGuess> guess_;
+            double gamma_ = 6- 4 * std::sqrt(2);
+            Vector<bool> p_;
+            Vector<double> accel_;
+            Vector<double> frob_;
+            Vector<double> traces_;
+
+            double lumo_in, lumo_out, homo_in, homo_out;
+
+        public:
+            SP2NiklassonAccelerated(std::shared_ptr<DMPDensityGuess>& guess) : DMPSchemeBase() {guess_ = guess;};
+            ~SP2NiklassonAccelerated() {};
+            int Purify(Context* ctx, std::shared_ptr<PolynomialFactory>& poly, const double elnum) override;
+        protected:
+            void EigenvalueBounds(); 
+    };
+
+    class TRS4Niklasson : public DMPSchemeBase
+    {   
+        public: 
+            TRS4Niklasson() : DMPSchemeBase() {};
+            ~TRS4Niklasson() {};
+            int Purify(Context* ctx, std::shared_ptr<PolynomialFactory>& poly, const double elnum) override;
+    };
+
+    class McWeeney : public DMPSchemeBase
+    {   
+        public:
+            McWeeney() : DMPSchemeBase() {};
+            ~McWeeney() {};
+            int Purify(Context* ctx, std::shared_ptr<PolynomialFactory>& poly, const double elnum) override;
+    };
+
+} // namespace 
+
