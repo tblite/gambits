@@ -32,7 +32,7 @@ namespace Purification
         std::shared_ptr<Timer> timer_;
         std::shared_ptr<BLASRuntime> blas_rt_;
         std::unique_ptr<AOMOTransformer> trafo_;
-        std::unique_ptr<DMPDensityGuess> guess_;
+        std::shared_ptr<DMPDensityGuess> guess_;
         std::shared_ptr<PolynomialFactory> poly_;
         std::unique_ptr<DMPSchemeBase> dmp_;
         //guess model to be used

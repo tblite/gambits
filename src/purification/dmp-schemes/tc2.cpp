@@ -87,19 +87,19 @@ namespace Purification
         return nmatmul;
     }
 
-    SP2NiklassonAccelerated::EigenvalueBounds()
+    void SP2NiklassonAccelerated::EigenvalueBounds()
     {
         int i = iter_;
         double x1 = 1, x2 = 1, x3 = 0, x4 = 0;
         double frob_i = frob_[i];
         double trace_i = traces_[i];
         double gap = guess_->fmax_ - guess_->fmin_;
-        while (frob_i < gamma_ - gamma_**2 && i >= 0)
+        while (frob_i < gamma_ - gamma_*gamma_ && i >= 0)
         {   
-            double y1 = 0.5*(1-std::sqrt(1-4*frob_i**2/trace_i));
+            double y1 = 0.5*(1-std::sqrt(1-4*frob_i*frob_i/trace_i));
             double y2 = 0.5*(1-std::sqrt(1-4*frob_i));
             double y3 = 0.5*(1+std::sqrt(1-4*frob_i));
-            double y4 = 0.5*(1+std::sqrt(1-4*frob_i**2/trace_i));
+            double y4 = 0.5*(1+std::sqrt(1-4*frob_i*frob_i/trace_i));
             for (int j = i; i >= 0; j--)
             {
                 double accel_j = accel_[j];
