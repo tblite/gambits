@@ -22,7 +22,7 @@ namespace Purification
             timer_ = std::make_shared<CPUTimer>();
             blas_rt_ = std::make_shared<CPURuntime>();
             trafo_ = std::make_unique<AOMOTransformerPure<cpuBLAS::cpu_BLAS>>(blas_rt_);
-            guess_ = std::make_unique<Gershgorin>(blas_rt_);
+            guess_ = std::make_shared<Gershgorin>(blas_rt_);
             switch(PurificationPrecision)
             {
                 case PURIFICATION_PRECISION_FP32:
@@ -41,7 +41,7 @@ namespace Purification
             timer_ = std::make_shared<GPUTimer>();
             blas_rt_ = std::make_shared<CudaRuntime>();
             trafo_ = std::make_unique<AOMOTransformerPure<gpuBLAS::gpu_BLAS>>(blas_rt_);
-            guess_ = std::make_unique<GershgorinGPU>(blas_rt_);
+            guess_ = std::make_shared<GershgorinGPU>(blas_rt_);
             switch(PurificationPrecision)
             {
                 case PURIFICATION_PRECISION_FP32:
@@ -68,7 +68,7 @@ namespace Purification
         {
             case PURIFICATION_TYPE_TC2:
                 poly_ = std::make_shared<PolynomialFactory2<T,blas_impl>>(n_, blas_rt_, timer_);
-                dmp_ = std::make_unique<SP2NiklassonNew>();
+                dmp_ = std::make_unique<SP2NiklassonAccelerated>(guess_);
                 break;
             case PURIFICATION_TYPE_TRS4:
                 poly_ = std::make_shared<PolynomialFactory4<T,blas_impl>>(n_, blas_rt_, timer_);
@@ -84,7 +84,7 @@ namespace Purification
         {
             case PURIFICATION_TYPE_TC2:
                 poly_ = std::make_shared<Mixed::PolynomialFactory2<blas_impl>>(n_, blas_rt_, timer_);
-                dmp_ = std::make_unique<SP2NiklassonNew>();
+                dmp_ = std::make_unique<SP2NiklassonAccelerated>(guess_);
                 break;
             case PURIFICATION_TYPE_TRS4:
                 poly_ = std::make_shared<Mixed::PolynomialFactory4<blas_impl>>(n_, blas_rt_, timer_);

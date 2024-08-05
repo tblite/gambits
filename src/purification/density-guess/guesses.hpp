@@ -9,6 +9,7 @@ namespace Purification
 
     class DMPDensityGuess
     {
+        friend class SP2NiklassonAccelerated;
         protected:
             double elnum_ = 0.0;
             double flevel_ = 0.0;
@@ -54,7 +55,9 @@ namespace Purification
 
 
     class OrbitalEnergyGuess : public DMPDensityGuess
-    {   
+    {  
+        friend class SP2NiklassonAccelerated;
+
         protected:
             Vector<double> oen_;
             double homo_ = 0;

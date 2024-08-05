@@ -35,7 +35,7 @@ namespace Purification
             std::shared_ptr<DMPDensityGuess> guess_;
             double gap_;
             double gamma_ = 6- 4 * std::sqrt(2);
-            Vector<bool> p_;
+            std::vector<bool> p_;
             Vector<double> accel_;
             Vector<double> frob_;
             Vector<double> traces_;
