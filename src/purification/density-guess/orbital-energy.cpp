@@ -30,7 +30,7 @@ namespace Purification
     /// @param Dens : Density Matrix object
     void OrbitalEnergyGuess::GetDensityGuess(Matrix<double> &Fock, Matrix<double> &Dens, double elnum)
     {
-        std::cout << fmin_ << " " << fmax_ << " " << flevel_ << std::endl;
+        //std::cout << fmin_ << " " << fmax_ << " " << flevel_ << std::endl;
 
         Vector<double> diag = Fock.get_diagonal();
         //diag.print();

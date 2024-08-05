@@ -78,6 +78,7 @@ namespace Purification
 
     protected:
         Matrix<T> P2_;
+        Matrix<T> tmp_;
         bool IsPP_ = false;
         // trace of various Matrices
         double tracePP_ = 0;
@@ -94,16 +95,21 @@ namespace Purification
         /// \brief updates P (raising occupation) and returns new traceP
         /// \details update as: P=2P-P*P, performs no matrix multiply (uses stored matrices)
         /////////////////////////////////////////////////
-        virtual double RaiseOccup2() override;
+        virtual double RaiseOccup2(double alpha = 1) override;
 
         /////////////////////////////////////////////////
         /// \fn LowerOccup2()
         /// \brief updates P (lowering occupation) and returns new traceP
         /// \details update as: P=P*P, performs no matrix multiply (uses stored matrices)
         /////////////////////////////////////////////////
-        virtual double LowerOccup2() override;
+        virtual double LowerOccup2(double alpha = 1) override;
 
         virtual void Reset() override;
+
+        virtual double FrobeniusP_PP() override;
+
+        virtual double TraceP_PP() override;
+
     };
 
      template <typename T, typename blas_impl>
@@ -172,14 +178,14 @@ namespace Purification
     /// \brief updates P (raising occupation) and returns new traceP
     /// \details update as: P=2P-P*P, performs no matrix multiply (uses stored matrices)
     /////////////////////////////////////////////////
-     virtual double RaiseOccup2() override;
+     virtual double RaiseOccup2(double alpha = 1) override;
 
     /////////////////////////////////////////////////
     /// \fn LowerOccup2()
     /// \brief updates P (lowering occupation) and returns new traceP
     /// \details update as: P=P*P, performs no matrix multiply (uses stored matrices)
     /////////////////////////////////////////////////
-     virtual double LowerOccup2() override;
+     virtual double LowerOccup2(double alpha = 1) override;
 
     /////////////////////////////////////////////////
     /// \fn MixedStepTRS4()

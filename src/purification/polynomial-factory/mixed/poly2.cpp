@@ -49,10 +49,16 @@ namespace Purification
 
     //  P=2.0d0*P-P2
     template<typename blas_impl>
-    double PolynomialFactory2<blas_impl>:: RaiseOccup2()
+    double PolynomialFactory2<blas_impl>:: RaiseOccup2(double alpha)
     {
         // use cudaEvents for timings
         this->timer_->push("Raise Occupancy");
+
+        if (alpha != (double) 1)
+        {
+            ScaleVector(*(this->cudart_), (double)(alpha-alpha*alpha), P_diag_);
+            ScaleVector(*(this->cudart_), (float ) alpha, this-P_);
+        }
 
         ScaleVector(*(this->cudart_), 2.0, this->P_diag_);
         AddVectors(*(this->cudart_), -1.0, P2_diag_, this->P_diag_);
@@ -78,6 +84,13 @@ namespace Purification
     {
         // use cudaEvents for timings
         this->timer_->push("Lower Occupancy");
+
+        if (alpha != (double) 1)
+        {
+            ScaleVector(*(this->cudart_), (double) alpha, this-P_diag_);
+            ScaleVector(*(this->cudart_), (float) alpha, this-diag_);
+        }
+
         CopyVectors(*(this->cudart_) ,P2_diag_, this->P_diag_);
         CopyVectors(*(this->cudart_) ,P2_, this->P_);
         // save a multiply in next step, get for next iteration P*P from higher order poynomials

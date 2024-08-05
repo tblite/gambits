@@ -51,6 +51,11 @@ namespace Purification
     int SP2NiklassonAccelerated::Purify(Context* ctx, std::shared_ptr<PolynomialFactory>& poly, const double elnum)
     {
         iter_ += 1;
+        this->EigenvalueBounds();
+        double x1 = (guess_->fmax_-homo_out)/gap_;
+        double x2 = (guess_->fmax_-lumo_out)/gap_;
+        double alpha = 0;
+
         double traceP = poly->GetTraceP();
 
         double errIdemp = 1.e10; // initialize to something large
@@ -73,13 +78,30 @@ namespace Purification
 
             // --- now purify/reset P
             if (traceP < elnum)
-            {
-                traceP = poly->RaiseOccup2();
+            {   
+                p_.push_back(true);
+                alpha = 2 / (2-x2);
+                accel_.push_back(alpha);
+                traceP = poly->RaiseOccup2(alpha);
+                x1 = (1-alpha)+alpha*x1;
+                x1 = x1*x1;
+                x2 = (1-alpha)+alpha*x2;
+                x2 = x2*x2;
             }
             else
-            {
-                traceP = poly->LowerOccup2();
+            {   
+                p_.push_back(false);
+                alpha = 2/((1+x1));
+                accel_.push_back(alpha);
+                traceP = poly->LowerOccup2(alpha);
+                x1 = alpha* x1;
+                x1 = 2*x1 -x1*x1;
+                x2 = alpha* x2;
+                x2 = 2*x2-x2*x2;
             }
+            
+            frob_.push_back();
+            traces_.push_back();
             nmatmul = ip;
         }
         // ------ end of TC2 purification
@@ -93,7 +115,7 @@ namespace Purification
         double x1 = 1, x2 = 1, x3 = 0, x4 = 0;
         double frob_i = frob_[i];
         double trace_i = traces_[i];
-        double gap = guess_->fmax_ - guess_->fmin_;
+        gap_ = guess_->fmax_ - guess_->fmin_;
         while (frob_i < gamma_ - gamma_**2 && i >= 0)
         {   
             double y1 = 0.5*(1-std::sqrt(1-4*frob_i**2/trace_i));
@@ -135,10 +157,10 @@ namespace Purification
             
         }
         double tmp = 
-        homo_out = guess_->fmax_ - gap * x4;
-        homo_in = guess_->fmax_ - gap * x3;
-        lumo_in = guess_->fmax_ - gap * x2;
-        lumo_out = guess_->fmax_ - gap * x1;  
+        homo_out = guess_->fmax_ - gap_ * x4;
+        homo_in = guess_->fmax_ - gap_ * x3;
+        lumo_in = guess_->fmax_ - gap_ * x2;
+        lumo_out = guess_->fmax_ - gap_ * x1;  
         
     }
 

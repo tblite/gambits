@@ -20,14 +20,14 @@ namespace Purification
         /// \brief updates P (raising occupation) and returns new traceP
         /// \details update as: P=2P-P*P, performs no matrix multiply (uses stored matrices)
         /////////////////////////////////////////////////
-        virtual double RaiseOccup2() = 0;
+        virtual double RaiseOccup2(double alpha = 1) = 0;
 
         /////////////////////////////////////////////////
         /// \fn LowerOccup2()
         /// \brief updates P (lowering occupation) and returns new traceP
         /// \details update as: P=P*P, performs no matrix multiply (uses stored matrices)
         /////////////////////////////////////////////////
-        virtual double LowerOccup2() = 0;
+        virtual double LowerOccup2(double alpha = 1) = 0;
 
         /////////////////////////////////////////////////
         /// \fn MixedStepTRS4()
@@ -62,5 +62,9 @@ namespace Purification
         /// \brief compute P*P and return trace
         /////////////////////////////////////////////////
         virtual double GetPP() = 0; // compute P*P     (+trace)
+
+        virtual double FrobeniusP_PP() {return 0.0;};
+
+        virtual double TraceP_PP() {return 0.0;};
     };
 }

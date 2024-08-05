@@ -85,7 +85,7 @@ namespace Purification
 
     //  P=2.0d0*P-P2
     template<typename T, typename blas_impl>
-    double PolynomialFactory4<T, blas_impl>:: RaiseOccup2()
+    double PolynomialFactory4<T, blas_impl>:: RaiseOccup2(double alpha)
     {
         // use cudaEvents for timings
         this->timer_->push("Raise Occupancy");
@@ -110,7 +110,7 @@ namespace Purification
 
     //  P=P2
     template<typename T, typename blas_impl>
-    double PolynomialFactory4<T, blas_impl>::LowerOccup2()
+    double PolynomialFactory4<T, blas_impl>::LowerOccup2(double alpha)
     {
         // use cudaEvents for timings
         this->timer_->push("Lower Occupancy");

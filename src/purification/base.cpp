@@ -117,7 +117,7 @@ namespace Purification
     /// @param oen
     void DensityPurifierBase::SetOrbitalEnergies(const double *oen)
     {
-       // guess_.reset(new OrbitalEnergyGuess(blas_rt_));
+        guess_.reset(new OrbitalEnergyGuess(blas_rt_));
         Vector<double> vec(n_, oen);
         guess_->GetOrbitalEnergies(vec);
     };

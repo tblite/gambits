@@ -52,11 +52,20 @@ namespace Purification
 
     //  P=2.0d0*P-P2
     template<typename T, typename blas_impl>
-    double PolynomialFactory2<T, blas_impl>:: RaiseOccup2()
+    double PolynomialFactory2<T, blas_impl>:: RaiseOccup2(double alpha)
     {
         // use cudaEvents for timings
         this->timer_->push("Raise Occupancy");
+
+        if (alpha != (double) 1)
+        {
+            Vector<T> diag = this->P_.get_digaonal();
+            ScaleVector(*(this->cudart_), (T)(1-alpha), diag);
+            this->P_.set_diagonal(diag);
+            ScaleVector(*(this->cudart_), (T) alpha, this-P_);
+        }
        
+
         ScaleVector(*(this->cudart_), 2.0, this->P_);
         AddVectors(*(this->cudart_), -1.0, P2_, this->P_);
 
@@ -74,10 +83,15 @@ namespace Purification
 
     //  P=P2
     template<typename T, typename blas_impl>
-    double PolynomialFactory2<T, blas_impl>::LowerOccup2()
+    double PolynomialFactory2<T, blas_impl>::LowerOccup2(double alpha)
     {
         // use cudaEvents for timings
         this->timer_->push("Lower Occupancy");
+
+         if (alpha != (double) 1)
+        {
+            ScaleVector(*(this->cudart_), (T) alpha, this-P_);
+        }
 
         CopyVectors(*(this->cudart_), P2_, this->P_);
         // save a multiply in next step, get for next iteration P*P from higher order poynomials
@@ -102,7 +116,29 @@ namespace Purification
             this->traceP_ = 0;
             tracePP_ = 0;
         };
-    
+
+    template<typename T, typename blas_impl>
+    double PolynomialFactory2<T, blas_impl>::FrobeniusP_PP()
+    {   
+        if (tmp_.size() == 0)
+        {
+            tmp_ = std::copy(P_);
+        }
+        else 
+        {
+            CopyVectors(cudart_, P_, tmp_);
+        }
+        AddVectors(cudart_, -1, P2_, tmp_);
+        return static_cast<double> (FrobeniusNorm(cudart_, tmp_));
+    }
+
+    template<typename T, typename blas_impl>
+    double PolynomialFactory2<T, blas_impl>::FrobeniusP_PP()
+    {   
+        return static_cast<double>(ComputeTrace(cudart_, tmp_));
+    }    
+
+
 
     template class PolynomialFactory2<double, cpu_BLAS>;
     template class PolynomialFactory2<float, cpu_BLAS>;

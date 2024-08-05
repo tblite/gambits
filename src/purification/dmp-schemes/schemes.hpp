@@ -33,6 +33,7 @@ namespace Purification
     {   
         protected:
             std::shared_ptr<DMPDensityGuess> guess_;
+            double gap_;
             double gamma_ = 6- 4 * std::sqrt(2);
             Vector<bool> p_;
             Vector<double> accel_;

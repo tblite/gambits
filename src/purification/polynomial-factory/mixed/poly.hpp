@@ -29,14 +29,14 @@ namespace Purification
         /// \brief updates P (raising occupation) and returns new traceP
         /// \details update as: P=2P-P*P, performs no matrix multiply (uses stored matrices)
         /////////////////////////////////////////////////
-        virtual double RaiseOccup2() = 0;
+        virtual double RaiseOccup2(double alpha = 1) = 0;
 
         /////////////////////////////////////////////////
         /// \fn LowerOccup2()
         /// \brief updates P (lowering occupation) and returns new traceP
         /// \details update as: P=P*P, performs no matrix multiply (uses stored matrices)
         /////////////////////////////////////////////////
-        virtual double LowerOccup2() = 0;
+        virtual double LowerOccup2(double alpha = 1) = 0;
 
 
         void SetDensity(Matrix<double> &D) override;
@@ -98,14 +98,14 @@ namespace Purification
         /// \brief updates P (raising occupation) and returns new traceP
         /// \details update as: P=2P-P*P, performs no matrix multiply (uses stored matrices)
         /////////////////////////////////////////////////
-        virtual double RaiseOccup2() override;
+        virtual double RaiseOccup2(double alpha = 1) override;
 
         /////////////////////////////////////////////////
         /// \fn LowerOccup2()
         /// \brief updates P (lowering occupation) and returns new traceP
         /// \details update as: P=P*P, performs no matrix multiply (uses stored matrices)
         /////////////////////////////////////////////////
-        virtual double LowerOccup2() override;
+        virtual double LowerOccup2(double alpha = 1) override;
 
         virtual void Reset() override;
     };
@@ -177,14 +177,14 @@ namespace Purification
     /// \brief updates P (raising occupation) and returns new traceP
     /// \details update as: P=2P-P*P, performs no matrix multiply (uses stored matrices)
     /////////////////////////////////////////////////
-     virtual double RaiseOccup2() override;
+     virtual double RaiseOccup2(double alpha = 1) override;
 
     /////////////////////////////////////////////////
     /// \fn LowerOccup2()
     /// \brief updates P (lowering occupation) and returns new traceP
     /// \details update as: P=P*P, performs no matrix multiply (uses stored matrices)
     /////////////////////////////////////////////////
-     virtual double LowerOccup2() override;
+     virtual double LowerOccup2(double alpha = 1) override;
 
     /////////////////////////////////////////////////
     /// \fn MixedStepTRS4()

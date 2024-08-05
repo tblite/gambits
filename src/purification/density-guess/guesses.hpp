@@ -3,7 +3,10 @@
 
 namespace Purification
 {
+
     class DensityPurifierBase;
+    class SP2NiklassonAccelerated;
+
     class DMPDensityGuess
     {
         protected:
@@ -23,6 +26,7 @@ namespace Purification
 
     class Gershgorin : public DMPDensityGuess
     {
+        friend class SP2NiklassonAccelerated;
         public:
             Gershgorin(std::shared_ptr<BLASRuntime>& blas_rt) : DMPDensityGuess(blas_rt) {};
             virtual ~Gershgorin() {};
