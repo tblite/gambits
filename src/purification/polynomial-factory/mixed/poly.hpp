@@ -81,6 +81,8 @@ namespace Purification
     protected:
         Matrix<float> P2_;
         Vector<double> P2_diag_;
+        Vector<double> tmp_vec_;
+        Matrix<float> tmp_;
        
         bool IsPP_ = false;
         // trace of various Matrices
@@ -108,6 +110,10 @@ namespace Purification
         virtual double LowerOccup2(double alpha = 1) override;
 
         virtual void Reset() override;
+
+        virtual double FrobeniusP_PP() override;
+
+        virtual double TraceP_PP() override;
     };
 
      template <typename blas_impl>

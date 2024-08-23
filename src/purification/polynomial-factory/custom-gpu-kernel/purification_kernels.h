@@ -11,7 +11,7 @@
 #pragma warning(disable:858)
 #include "../../tcgmblas_wrap.hpp"
 
-#define THREADS_PER_BLOCK 512
+//#define THREADS_PER_BLOCK 512
 namespace Purification
 {
   namespace Purification_kernel

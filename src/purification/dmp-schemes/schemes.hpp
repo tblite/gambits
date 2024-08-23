@@ -36,14 +36,18 @@ namespace Purification
             double gap_;
             double gamma_ = 6- 4 * std::sqrt(2);
             std::vector<bool> p_;
-            Vector<double> accel_;
-            Vector<double> frob_;
-            Vector<double> traces_;
+            std::vector<double> accel_;
+            std::vector<double> frob_;
+            std::vector<double> traces_;
+            std::shared_ptr<Timer> timer_;
+            
+            
 
             double lumo_in, lumo_out, homo_in, homo_out;
 
         public:
-            SP2NiklassonAccelerated(std::shared_ptr<DMPDensityGuess>& guess) : DMPSchemeBase() {guess_ = guess;};
+            SP2NiklassonAccelerated(std::shared_ptr<DMPDensityGuess>& guess, std::shared_ptr<Timer>& timer) : DMPSchemeBase() {
+                guess_ = guess; timer_ = timer;};
             ~SP2NiklassonAccelerated() {};
             int Purify(Context* ctx, std::shared_ptr<PolynomialFactory>& poly, const double elnum) override;
         protected:

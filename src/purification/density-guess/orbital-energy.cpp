@@ -13,11 +13,11 @@ namespace Purification
     void OrbitalEnergyGuess::GetInitialDensity(Matrix<double>& F, Matrix<double>& Dens, DensityPurifierBase* base)
     {
         elnum_ = base->elnum_;
-        fmin_ = oen_[0];
-        fmax_ = oen_[oen_.size()-1];
+        this->fmin_ = oen_[0];
+        this->fmax_ = oen_[oen_.size()-1];
         homo_ = oen_[elnum_-1];
         lumo_ = oen_[elnum_];
-        flevel_ = 0.7*(lumo_-homo_)+ homo_;
+        flevel_ = 0.5*(lumo_-homo_)+ homo_;
         this->GetDensityGuess(F, Dens, elnum_);
     };
 
@@ -30,14 +30,10 @@ namespace Purification
     /// @param Dens : Density Matrix object
     void OrbitalEnergyGuess::GetDensityGuess(Matrix<double> &Fock, Matrix<double> &Dens, double elnum)
     {
-        //std::cout << fmin_ << " " << fmax_ << " " << flevel_ << std::endl;
-
         Vector<double> diag = Fock.get_diagonal();
-        //diag.print();
         Vector<double> unit = Vector<double>(diag.size(), fmax_);
 
         cpuBLAS::AddVectors(-1.0, diag, unit);
-
         Fock.set_diagonal(unit);
 
         cpuBLAS::ScaleVector(1/(fmax_-fmin_), Fock);

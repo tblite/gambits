@@ -27,14 +27,14 @@ namespace Purification
         /// \brief updates P (raising occupation) and returns new traceP
         /// \details update as: P=2P-P*P, performs no matrix multiply (uses stored matrices)
         /////////////////////////////////////////////////
-        virtual double RaiseOccup2() = 0;
+        virtual double RaiseOccup2(double) = 0;
 
         /////////////////////////////////////////////////
         /// \fn LowerOccup2()
         /// \brief updates P (lowering occupation) and returns new traceP
         /// \details update as: P=P*P, performs no matrix multiply (uses stored matrices)
         /////////////////////////////////////////////////
-        virtual double LowerOccup2() = 0;
+        virtual double LowerOccup2(double) = 0;
 
 
         void SetDensity(Matrix<double> &D) override;

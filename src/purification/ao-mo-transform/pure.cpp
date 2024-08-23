@@ -8,8 +8,8 @@ namespace Purification
     #endif
 
     template<typename blas_impl>
-    AOMOTransformerPure<blas_impl>::AOMOTransformerPure(std::shared_ptr<BLASRuntime>& blas_rt)
-    : AOMOTransformer(blas_rt)
+    AOMOTransformerPure<blas_impl>::AOMOTransformerPure(std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer)
+    : AOMOTransformer(blas_rt,timer)
     {
         blas_rt_ = std::dynamic_pointer_cast<Run>(blas_rt);
     };
@@ -23,12 +23,13 @@ namespace Purification
     /// @param F : Fock Matrix object
     template<typename blas_impl>
     void AOMOTransformerPure<blas_impl>::TransformAO2MO(Matrix<double>& Fock)
-    {
+    {   
+        timer_->push("AOMO Transform");
         if (tmp_.size() == 0) tmp_ = Matrix<double>(X_.shape());
  
         MatrixMatrixProduct(*blas_rt_, Fock, X_, tmp_);
         MatrixMatrixProduct(*blas_rt_, X_, tmp_, Fock, 1.0, 0.0, "T", "N");
-
+        timer_->pop();
     };
 
     /// @brief Transform Density from MO to AO basis on host
@@ -36,10 +37,10 @@ namespace Purification
     template<>
     void AOMOTransformerPure<cpu_BLAS>::TransformMO2AO(Matrix<double>& Dens)
     {
-        
+        timer_->push("MOAO Transform");
         MatrixMatrixProduct(Dens, X_, tmp_, 1.0, 0.0, "N", "T");
         MatrixMatrixProduct(X_, tmp_, Dens, 2.0, 0.0);
-        
+        timer_->pop();
     };
 
     #ifdef _CUDA
@@ -47,11 +48,12 @@ namespace Purification
     template<>
     void AOMOTransformerPure<gpu_BLAS>::TransformMO2AO(Matrix<double>& Dens)
     {
-        
+        timer_->push("AOMO Transform");
         MatrixMatrixProduct(Dens, X_, tmp_, 1.0, 0.0, "N", "T");
         MatrixMatrixProduct(X_, tmp_, Dens, 2.0, 0.0);
         
         Dens.copy2host(*blas_rt_);
+        timer_->pop();
     };
 
     template class AOMOTransformerPure<gpu_BLAS>;

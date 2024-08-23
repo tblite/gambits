@@ -2,9 +2,9 @@
 
 namespace Purification
 {
-    AOMOTransformer::AOMOTransformer(std::shared_ptr<BLASRuntime>& blas_rt)
+    AOMOTransformer::AOMOTransformer(std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer)
     {
-        
+        timer_ = timer;   
     };
     
     AOMOTransformer::~AOMOTransformer()

@@ -30,9 +30,6 @@ namespace Purification
         }
         tracePP_ = 0.0;
         // use cudaEvents for timings
-       
-
-        tracePP_ = 0.0;
 
         // gemm on GPU introduces noise and causes symmetry breaking - use symm for now (we could also symmetrize)
         this->timer_->push("SYMM");
@@ -59,21 +56,20 @@ namespace Purification
 
         if (alpha != (double) 1)
         {
-            Vector<T> diag = this->P_.get_digaonal();
-            ScaleVector(*(this->cudart_), (T)(1-alpha), diag);
-            this->P_.set_diagonal(diag);
-            ScaleVector(*(this->cudart_), (T) alpha, this-P_);
+            ScaleVector(*(this->cudart_), (T) 2*alpha, this->P_);
+            AddVectors(*(this->cudart_), -1.0*alpha*alpha, P2_, this->P_);
         }
-       
-
-        ScaleVector(*(this->cudart_), 2.0, this->P_);
-        AddVectors(*(this->cudart_), -1.0, P2_, this->P_);
-
+        else
+        {
+            ScaleVector(*(this->cudart_), 2.0, this->P_);
+            AddVectors(*(this->cudart_), -1.0, P2_, this->P_);
+        }
+        
         // get timing
         this->timer_->pop();
 
         // set new trace
-        this->traceP_ = 2.0 * this->traceP_ - tracePP_;
+        this->traceP_ = this->ComputeTrace_(this->P_);
         // reset booleans
         IsPP_ = false; 
 
@@ -87,24 +83,32 @@ namespace Purification
     {
         // use cudaEvents for timings
         this->timer_->push("Lower Occupancy");
-
-         if (alpha != (double) 1)
-        {
-            ScaleVector(*(this->cudart_), (T) alpha, this-P_);
+        
+        if (alpha != (double) 1.0)
+        {   
+            double oneminalpha = 1-alpha;
+            ScaleVector(*(this->cudart_), (T) 2*alpha*oneminalpha, this->P_);
+            Vector<T> diag(this->P_.shape().first);
+            GetDiagonal(*(this->cudart_), this->P_, diag);
+            Vector<T> unit(diag.size(), 1.0);
+            ScaleVector(*(this->cudart_), (T)oneminalpha*oneminalpha, unit);
+            AddVectors(*(this->cudart_), 1.0, unit, diag);
+            SetDiagonal(*(this->cudart_), diag, this->P_);
+            AddVectors(*(this->cudart_), alpha*alpha, P2_, this->P_);
         }
-
-        CopyVectors(*(this->cudart_), P2_, this->P_);
+        else
+        {
+            CopyVectors(*(this->cudart_), P2_, this->P_);
+        }
+        
         // save a multiply in next step, get for next iteration P*P from higher order poynomials
         
         // get timing
         this->timer_->pop();
-        // printf("Trace lowering update time:  %11.3E [ms]\n",t_data);
 
         // copy over trace of P*P to P
-        this->traceP_ = tracePP_;
-
-        // reset booleans
-        IsPP_ = false;
+        this->traceP_ = this->ComputeTrace_(this->P_);
+        this->IsPP_ = false;
 
         return this->traceP_;
     }
@@ -122,20 +126,21 @@ namespace Purification
     {   
         if (tmp_.size() == 0)
         {
-            tmp_ = std::copy(P_);
+            tmp_ = Matrix<T>(this->P_.shape());
         }
-        else 
-        {
-            CopyVectors(cudart_, P_, tmp_);
-        }
-        AddVectors(cudart_, -1, P2_, tmp_);
-        return static_cast<double> (FrobeniusNorm(cudart_, tmp_));
+        
+        CopyVectors(*(this->cudart_), this->P_, this->tmp_);
+        AddVectors(*(this->cudart_), -1, P2_, tmp_);
+        
+        double norm =  static_cast<double> (FrobeniusNorm(*(this->cudart_), tmp_));
+        
+        return norm;
     }
 
     template<typename T, typename blas_impl>
-    double PolynomialFactory2<T, blas_impl>::FrobeniusP_PP()
+    double PolynomialFactory2<T, blas_impl>::TraceP_PP()
     {   
-        return static_cast<double>(ComputeTrace(cudart_, tmp_));
+        return static_cast<double>(ComputeTrace(*(this->cudart_), tmp_));
     }    
 
 

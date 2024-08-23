@@ -67,7 +67,6 @@ namespace Purification
     /// @param Dens : Density Matrix object
     void Gershgorin::GetDensityGuess(Matrix<double> &Fock, Matrix<double> &Dens, double elnum)
     {   
-        std::cout << fmin_ << " " << fmax_ << " " << flevel_ << std::endl;
         double nfloat = (double)Dens.shape().first;
         // --- get rescaling factors b1 and b2
         double b1 = elnum / nfloat;
@@ -94,6 +93,21 @@ namespace Purification
         }
         // this is b2*(tmp1*I  + flevel_*I  -  H), with b1 = b2*tmp1 - with sign inversal;
         cpuBLAS::ScaleVector(-1.0 * b2, Dens);
+    };
+
+    void Gershgorin::GetDensityGuessNiklasson(Matrix<double> &Fock, Matrix<double> &Dens, double elnum)
+    {
+        cpuBLAS::ScaleVector(-1.0, Fock);
+        Vector<double> diag = Fock.get_diagonal();
+        Vector<double> unit = Vector<double>(diag.size(), fmax_);
+
+        cpuBLAS::AddVectors(+1.0, diag, unit);
+        Fock.set_diagonal(unit);
+
+        cpuBLAS::ScaleVector(1/(fmax_-fmin_), Fock);
+        cpuBLAS::CopyVectors(Fock, Dens);
+
+        Dens.print();
     };
 
 }

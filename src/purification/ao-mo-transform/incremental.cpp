@@ -7,8 +7,8 @@ namespace Purification
     using namespace gpuBLAS;
     #endif
     template<typename blas_impl>
-    AOMOTransformerIncremental<blas_impl>::AOMOTransformerIncremental(std::shared_ptr<BLASRuntime>& blas_rt)
-    : AOMOTransformer(blas_rt)
+    AOMOTransformerIncremental<blas_impl>::AOMOTransformerIncremental(std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer)
+    : AOMOTransformer(blas_rt,timer)
     {
         blas_rt_ = std::dynamic_pointer_cast<Run>(blas_rt);
     };
@@ -24,6 +24,7 @@ namespace Purification
     template<>
     void AOMOTransformerIncremental<cpu_BLAS>::TransformAO2MO(Matrix<double>& Fock)
     {
+        timer_->push("AOMO Transform");
         if (first_iter)
         {   
             tmp_ = Matrix<double>(X_.shape());
@@ -58,6 +59,7 @@ namespace Purification
             AddVectors(1.0, F_ini_transform, Fock); 
 
         }
+        timer_->pop();
 
     };
 
@@ -66,7 +68,7 @@ namespace Purification
     template<>
     void AOMOTransformerIncremental<cpu_BLAS>::TransformMO2AO(Matrix<double>& Dens)
     {
-        
+        timer_->push("MOAO Transform");
        if (first_iter)
         {
             //copy into the intial one,
@@ -93,7 +95,7 @@ namespace Purification
             AddVectors(1.0, D_ini_transform, Dens); 
 
         }
-        
+        timer_->pop();
     };
     #ifdef _CUDA
         #include "incremental-gpu.cpp"

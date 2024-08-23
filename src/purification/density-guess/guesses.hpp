@@ -9,7 +9,7 @@ namespace Purification
 
     class DMPDensityGuess
     {
-        friend class SP2NiklassonAccelerated;
+
         protected:
             double elnum_ = 0.0;
             double flevel_ = 0.0;
@@ -19,6 +19,9 @@ namespace Purification
         public:
             DMPDensityGuess(std::shared_ptr<BLASRuntime>& blas_rt);
             virtual ~DMPDensityGuess();
+            double GetFMax() {return fmax_;};
+            double GetFMin() {return fmin_;};
+            double GetGap() {return fmax_-fmin_+ 1.0e-10;}
 
         public:
             virtual void GetInitialDensity(Matrix<double>& F, Matrix<double>& Dens, DensityPurifierBase* base) = 0;
@@ -35,6 +38,7 @@ namespace Purification
             void GetOrbitalEnergies(Vector<double>& oen) {};
         private:
             virtual void GetDensityGuess(Matrix<double> &Fock, Matrix<double> &Dens, double elnum);
+            void GetDensityGuessNiklasson(Matrix<double> &Fock, Matrix<double> &Dens, double elnum);
             virtual void GetBoundsGershgorin(Matrix<double> &Fock);
             
             

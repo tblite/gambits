@@ -49,16 +49,16 @@ namespace Purification
         
         // pointer to timer, populated with CPU or GPU timer
         template<typename blas_impl, typename T>
-        void SetScheme(const int PurificationType);
+        void SetScheme(const PurificationMethod PurificationType);
 
         template<typename blas_impl>
-        void SetSchemeMixed(const int PurificationType);
+        void SetSchemeMixed(const PurificationMethod PurificationType);
 
     public:
         /// @brief Constructor for base class
         /// @param ndim : dimension = nmo
         /// @param nP : maximal exponent of Density Matrix needed
-        DensityPurifierBase(const size_t ndim, const int PurificationType, const int PurificationMode, const int PurificationPrecision);
+        DensityPurifierBase(const size_t ndim, const PurificationMethod, const PurificationRunmode, const PurificationPrecision PurificationPrecision);
 
         /// @brief destructor of virtual base class
         /// if X has been allocated on the GPU it has to be released before cuda Session is closed.
