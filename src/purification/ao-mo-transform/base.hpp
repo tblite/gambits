@@ -5,7 +5,6 @@ namespace Purification
     class AOMOTransformer
     {
         protected:
-
             Matrix<double> X_;
             Matrix<double> tmp_;
 
@@ -16,6 +15,7 @@ namespace Purification
             virtual void TransformAO2MO(Matrix<double>&) = 0;
             virtual void TransformMO2AO(Matrix<double>&) = 0;
             void SetTranformationMatrix(Matrix<double>&);
+            Matrix<double> GetCoefficients() {return X_;};
         
     };
 } // namespace Purification
