@@ -33,18 +33,18 @@ namespace Purification
     /// @param printlevel : printlevel for the library
     /// @return : Pointer to the instatantiated class
     DensityPurifierBase *PurifyFockSetup(const size_t nmo, const double thrPP, const size_t maxit,
-                                         const int PurificationType, const int PurificationMode, const int PurificationPrecision, size_t printlevel)
+                                         const PurificationMethod PurificationType, const PurificationRunmode PurificationMode, const PurificationPrecision Precision, size_t printlevel)
     {
         DensityPurifierBase *ptr;
-        int nP = PurificationType;
+        PurificationMethod nP = PurificationType;
         // Check for correct method enum
-        if (nP <= 1 or nP > 4)
-        {
-            throw std::runtime_error("Incorrect purification method.");
-        }
+        //if (nP <= 1 or nP > 4)
+        //{
+            //throw std::runtime_error("Incorrect purification method.");
+        //}
 
         // If default runmode is given than chosse where to run based on size of the problem
-        int igpu;
+        PurificationRunmode igpu;
         if (PurificationMode == PURIFICATION_RUN_DEFAULT)
         {
             if (nmo < 720)
@@ -56,7 +56,7 @@ namespace Purification
             igpu = PurificationMode;
 
         // create pointer based on runmode and precision
-        ptr = new DensityPurifierBase(nmo, PurificationType, igpu, PurificationPrecision);
+        ptr = new DensityPurifierBase(nmo, PurificationType, igpu, Precision);
         // Create context object within method object
         ptr->AddEntryTimer("Create Context.");
         ptr->ctx = new Context(printlevel, maxit, thrPP);
@@ -100,7 +100,6 @@ namespace Purification
 
         //Get initial guess Density 
         ptr->GetInitialDensity(F, D);
-
         // Set Density Guess to method class and potentially transfer to GPU
         ptr->SetDensity(D);
 

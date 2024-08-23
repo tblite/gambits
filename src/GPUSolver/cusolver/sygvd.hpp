@@ -1,6 +1,5 @@
 #ifndef GPUSOLVER_SYGVD_HPP_
 #define GPUSOLVER_SYGVD_HPP_
-#include "cusolver_runtime.hpp"
 #include "../base.hpp"
 #include "tcgmblas_wrap.hpp"
 namespace gpusolver

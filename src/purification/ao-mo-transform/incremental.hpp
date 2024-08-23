@@ -13,7 +13,7 @@ namespace Purification
             Matrix<double> F_ini, F_ini_transform, D_ini, D_ini_transform;
             Matrix<float> tmp_FP32, X_FP32;
         public: 
-            AOMOTransformerIncremental(std::shared_ptr<BLASRuntime>& blas_rt);
+            AOMOTransformerIncremental(std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer);
             ~AOMOTransformerIncremental();
 
             virtual void TransformAO2MO(Matrix<double>&) override;

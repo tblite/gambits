@@ -1,5 +1,4 @@
 #include "sygvd.hpp"
-#include "cusolver_runtime.hpp"
 
 namespace gpusolver
 {

@@ -7,17 +7,15 @@ namespace Purification
     using namespace cpuBLAS;
 
     template <typename T, typename blas_impl>
-    PolynomialFactoryPure<T, blas_impl>::PolynomialFactoryPure(const size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer) : 
-    PolynomialFactory{ndim, blas_rt, timer}, 
-    P_(Shape(ndim, ndim))
+    PolynomialFactoryPure<T, blas_impl>::PolynomialFactoryPure(const size_t ndim, std::shared_ptr<BLASRuntime> &blas_rt, std::shared_ptr<Timer> &timer) : PolynomialFactory{ndim, blas_rt, timer},
+                                                                                                                                                          P_(Shape(ndim, ndim))
     {
         cudart_ = std::dynamic_pointer_cast<Run>(blas_rt);
     };
 
     template <typename T, typename blas_impl>
-    PolynomialFactoryPure<T, blas_impl>::~PolynomialFactoryPure() 
-    {
-    
+    PolynomialFactoryPure<T, blas_impl>::~PolynomialFactoryPure(){
+
     };
 
     template <typename T, typename blas_impl>
@@ -62,38 +60,39 @@ namespace Purification
         }
     }
 
-    template<>
-    void PolynomialFactoryPure<float, cpu_BLAS>::GetDensity(Matrix<double> &Dens) 
+    template <>
+    void PolynomialFactoryPure<float, cpu_BLAS>::GetDensity(Matrix<double> &Dens)
     {
-        for (size_t i = 0; i < ndim_*ndim_; i++)
-    {
-      Dens.data()[i] = (double)P_.data()[i];
-    }
+        
+        for (size_t i = 0; i < ndim_ * ndim_; i++)
+        {
+            Dens.data()[i] = (double)P_.data()[i];
+        }
     };
 
-    template<>
-    void PolynomialFactoryPure<double, cpu_BLAS>::GetDensity(Matrix<double> &Dens) 
+    template <>
+    void PolynomialFactoryPure<double, cpu_BLAS>::GetDensity(Matrix<double> &Dens)
     {
         Dens = std::move(P_);
     };
 
-    template<>
-    void PolynomialFactoryPure<float, cpu_BLAS>::SetDensity(Matrix<double> &Dens) 
+    template <>
+    void PolynomialFactoryPure<float, cpu_BLAS>::SetDensity(Matrix<double> &Dens)
     {
-        for (size_t i = 0; i < ndim_*ndim_; i++)
-    {
-      P_.data()[i] = (double)Dens.data()[i];
-    }
+        for (size_t i = 0; i < ndim_ * ndim_; i++)
+        {
+            P_.data()[i] = (double)Dens.data()[i];
+        }
     };
 
-    template<>
-    void PolynomialFactoryPure<double, cpu_BLAS>::SetDensity(Matrix<double> &Dens) 
+    template <>
+    void PolynomialFactoryPure<double, cpu_BLAS>::SetDensity(Matrix<double> &Dens)
     {
         P_ = std::move(Dens);
     };
-    #ifdef _CUDA
-        #include "poly-gpu.cpp"
-    #endif
+#ifdef _CUDA
+#include "poly-gpu.cpp"
+#endif
 
     template class PolynomialFactoryPure<double, cpu_BLAS>;
     template class PolynomialFactoryPure<float, cpu_BLAS>;

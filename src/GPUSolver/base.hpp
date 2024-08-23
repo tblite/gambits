@@ -1,5 +1,7 @@
 #ifndef GPUSOLVER_BASE_HPP_
 #define GPUSOLVER_BASE_HPP_
+#include <cstddef>
+typedef std::size_t size_t;
 //#include "purification.h"
 
 namespace gpusolver

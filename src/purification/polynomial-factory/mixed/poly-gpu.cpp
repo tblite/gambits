@@ -10,9 +10,10 @@ template<>
     template<>
     void PolynomialFactoryMixed<gpu_BLAS>::SetDensity(Matrix<double> &Dens) 
     {
-        Purification_kernel::GetMatrixMixed(*(this->cudart_), P_diag_, P_, Dens);
-        Dens.copy2host(*(this->cudart_));
-        this->cudart_->synchronize();
+        Dens.copy2device(*(this->cudart_));
+        P_diag_.copy2device(*(this->cudart_));
+        P_.copy2device(*(this->cudart_));
+        Purification_kernel::SetMatrixMixed(*(this->cudart_), Dens, P_diag_, P_);
     };
 
     
