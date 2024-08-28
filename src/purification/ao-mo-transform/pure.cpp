@@ -49,10 +49,11 @@ namespace Purification
     void AOMOTransformerPure<gpu_BLAS>::TransformMO2AO(Matrix<double>& Dens)
     {
         timer_->push("AOMO Transform");
-        MatrixMatrixProduct(Dens, X_, tmp_, 1.0, 0.0, "N", "T");
-        MatrixMatrixProduct(X_, tmp_, Dens, 2.0, 0.0);
+        MatrixMatrixProduct(*blas_rt_, Dens, X_, tmp_, 1.0, 0.0, "N", "T");
+        MatrixMatrixProduct(*blas_rt_, X_, tmp_, Dens, 2.0, 0.0);
         
         Dens.copy2host(*blas_rt_);
+        blas_rt_->synchronize();
         timer_->pop();
     };
 

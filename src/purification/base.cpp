@@ -39,7 +39,7 @@ namespace Purification
             }
             break;
         case PURIFICATION_RUN_GPU:
-            std::cout << "Run on GPU" << std::endl;
+            //std::cout << "Run on GPU" << std::endl;
             timer_ = std::make_shared<GPUTimer>();
             blas_rt_ = std::make_shared<CudaRuntime>(true);
             trafo_ = std::make_unique<AOMOTransformerPure<gpuBLAS::gpu_BLAS>>(blas_rt_,timer_);
@@ -60,6 +60,7 @@ namespace Purification
             break;
 
         }
+
         
     };
     

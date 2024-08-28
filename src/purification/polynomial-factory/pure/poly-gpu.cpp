@@ -3,6 +3,7 @@ template<>
     {
         CopyVectors(*cudart_, P_, Dens);
         Dens.copy2host(*cudart_);
+        cudart_->synchronize();
     };
 
     template<>
@@ -10,6 +11,7 @@ template<>
     {
         CopyVectors(*cudart_, P_, Dens);
         Dens.copy2host(*cudart_);
+        cudart_->synchronize();
     };
 
     template<>
@@ -28,14 +30,14 @@ template<>
     void PolynomialFactoryPure<float, gpu_BLAS>::UpdateDiagonal(Matrix<float> &mat)
     {
         mat.copy2device(*cudart_);
-        Purification_kernel::UpdateDiagonalGPU(ndim_, mat.gpu_data(), cudart_->gridSize(ndim_,1));
+        Purification_kernel::UpdateDiagonalGPU(*cudart_, ndim_, mat.gpu_data());
     }
 
     template <>
     void PolynomialFactoryPure<double, gpu_BLAS>::UpdateDiagonal(Matrix<double> &mat)
     {
         mat.copy2device(*cudart_);
-        Purification_kernel::UpdateDiagonalGPU(ndim_, mat.gpu_data(), cudart_->gridSize(ndim_,1));
+        Purification_kernel::UpdateDiagonalGPU(*cudart_, ndim_, mat.gpu_data());
     }
 
     template class PolynomialFactoryPure<double, gpu_BLAS>;

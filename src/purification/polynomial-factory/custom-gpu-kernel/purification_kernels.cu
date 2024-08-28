@@ -107,33 +107,36 @@ namespace Purification
         /// @param d_diag diagonal device pointer
         /// @param d_matrix off-diagonal device pointer
         /// @param gridSize gridSIze to be used in Kernel call
-        void UpdateDiagonalMixedGPU(const unsigned long long n, double *d_diag, float *d_matrix, const int gridSize)
+        void UpdateDiagonalMixedGPU(const CudaRuntime& cudart, const unsigned long long n, double *d_diag, float *d_matrix)
         {
-
+            dim3 nThreadsPerBlock(cudart.blockSize(), 1);
+            dim3 nBlocksPerGrid(cudart.gridSize(n, 1), 1);
             // retrieve correction to diagonal from off*off & zero the diagonal of sp matrix
-            ExtractDiagonal<<<gridSize, blockSize>>>(n, d_diag, d_matrix);
+            ExtractDiagonal<<<nBlocksPerGrid, nThreadsPerBlock, 0, cudart.getStream()>>>(n, d_diag, d_matrix);
         }
 
         /// @brief Reset diagonal of FP64 Matrix in range [0,1]
         /// @param n dimension of diagonal
         /// @param d_matrix Matrix device pointer
         /// @param gridSize gridsize fo rkernel call
-        void UpdateDiagonalGPU(const unsigned long long n, double *d_matrix, const int gridSize)
+        void UpdateDiagonalGPU(const CudaRuntime& cudart, const unsigned long long n, double *d_matrix)
         {
-
+            dim3 nThreadsPerBlock(cudart.blockSize(), 1);
+            dim3 nBlocksPerGrid(cudart.gridSize(n, 1), 1);
             // retrieve correction to diagonal from off*off & zero the diagonal of sp matrix
-            ResetDiagonal<<<gridSize, blockSize>>>(d_matrix, n);
+            ResetDiagonal<<<nBlocksPerGrid, nThreadsPerBlock, 0, cudart.getStream()>>>(d_matrix, n);
         }
 
         /// @brief Reset diagonal of FP32 Matrix in range [0,1]
         /// @param n dimension of diagonal
         /// @param d_matrix Matrix device pointer
         /// @param gridSize gridsize fo rkernel call
-        void UpdateDiagonalGPU(const unsigned long long n, float *d_matrix, const int gridSize)
+        void UpdateDiagonalGPU(const CudaRuntime& cudart, const unsigned long long n, float *d_matrix)
         {
-
+            dim3 nThreadsPerBlock(cudart.blockSize(), 1);
+            dim3 nBlocksPerGrid(cudart.gridSize(n, 1), 1);
             // retrieve correction to diagonal from off*off & zero the diagonal of sp matrix
-            ResetDiagonal<<<gridSize, blockSize>>>(d_matrix, n);
+            ResetDiagonal<<<nBlocksPerGrid, nThreadsPerBlock, 0, cudart.getStream()>>>(d_matrix, n);
         }
         
         /// @brief Build FP64 Matrix from FP32 off-digonal Matrix and FP64 diagonal vector
@@ -145,7 +148,7 @@ namespace Purification
         {
             dim3 nThreadsPerBlock(cudart.blockSize(), 1);
             dim3 nBlocksPerGrid(cudart.gridSize(diag.size(), 1), diag.size());
-            GetMixedMatrix<<<nBlocksPerGrid, nThreadsPerBlock>>>(diag.size(), diag.gpu_data(), off_diag.gpu_data(), FP64_matrix.gpu_data());
+            GetMixedMatrix<<<nBlocksPerGrid, nThreadsPerBlock, 0, cudart.getStream()>>>(diag.size(), diag.gpu_data(), off_diag.gpu_data(), FP64_matrix.gpu_data());
             cudaError_t istat = cudaGetLastError();
             get_cuda_error(istat);
         }
@@ -159,7 +162,7 @@ namespace Purification
         {
             dim3 nThreadsPerBlock(cudart.blockSize(), 1);
             dim3 nBlocksPerGrid(cudart.gridSize(diag.size(), 1), diag.size());
-            SetMixedMatrix<<<nBlocksPerGrid, nThreadsPerBlock>>>(diag.size(), FP64_matrix.gpu_data(), diag.gpu_data(), off_diag.gpu_data());
+            SetMixedMatrix<<<nBlocksPerGrid, nThreadsPerBlock, 0, cudart.getStream()>>>(diag.size(), FP64_matrix.gpu_data(), diag.gpu_data(), off_diag.gpu_data());
             cudaError_t istat = cudaGetLastError();
             get_cuda_error(istat);
         }

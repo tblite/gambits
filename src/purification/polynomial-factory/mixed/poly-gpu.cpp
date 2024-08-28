@@ -23,7 +23,7 @@ template<>
     {
         mat.copy2device(*(this->cudart_));
         vec.copy2device(*(this->cudart_));
-        Purification_kernel::UpdateDiagonalMixedGPU(vec.size(), vec.gpu_data(), mat.gpu_data(), this->cudart_->gridSize(ndim_,2));
+        Purification_kernel::UpdateDiagonalMixedGPU(*(this->cudart_), vec.size(), vec.gpu_data(), mat.gpu_data());
     }
 
     template class PolynomialFactoryMixed<gpu_BLAS>;

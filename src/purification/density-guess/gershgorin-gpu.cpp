@@ -19,6 +19,7 @@ namespace Purification
 
         size_t n = Fock.shape().first;
         Fock.copy2host(*cudart_);
+        cudart_->synchronize();
 
         Vector<double> diag_ = Fock.get_diagonal();
         Vector<double> off_diag_(diag_.size(), 0.0);

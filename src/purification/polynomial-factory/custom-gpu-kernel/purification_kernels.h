@@ -26,7 +26,7 @@ namespace Purification
      * \param[inout] d_matrix    - single precision matrix on device
      * \param[in] gridSize - gridSize for GPU kernel (optional)
      */ 
-    void UpdateDiagonalMixedGPU(const unsigned long long n,double* d_diag,float *d_matrix,const int gridSize=32);
+    void UpdateDiagonalMixedGPU(const CudaRuntime& cudart, const unsigned long long n,double* d_diag,float *d_matrix);
 
     /*!
      *
@@ -36,7 +36,7 @@ namespace Purification
      * \param[inout] d_matrix    - single precision matrix on device
      * \param[in] gridSize - gridSize for GPU kernel (optional)
      */ 
-    void UpdateDiagonalGPU(const unsigned long long n,double* d_matrix,const int gridSize=32);
+    void UpdateDiagonalGPU(const CudaRuntime& cudart, const unsigned long long n,double* d_matrix);
 
     /*!
      *
@@ -46,7 +46,7 @@ namespace Purification
      * \param[inout] d_matrix    - single precision matrix on device
      * \param[in] gridSize - gridSize for GPU kernel (optional)
      */ 
-    void UpdateDiagonalGPU(const unsigned long long n,float *d_matrix,const int gridSize=32);
+    void UpdateDiagonalGPU(const CudaRuntime& cudart, const unsigned long long n,float *d_matrix);
 
 
     void SetMatrixMixed(CudaRuntime& cudart, Matrix<double>& FP64_matrix, Vector<double>& diag, Matrix<float>& off_diag);
