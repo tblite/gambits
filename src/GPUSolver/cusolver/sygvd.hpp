@@ -24,8 +24,13 @@ namespace gpusolver
             const int ndim_;
             //Save Fock Matrix afterwards, coefficients
             Matrix<T> Fock_;
-            void prep_(T* Fock, T* Overlap, T* OEnergies);
+            Matrix<T> Overlap_;
+            Matrix<T> oen_;
+            Matrix<T> scratch_;
+            Matrix<T> Dens_;
+            Vector<T> focc_;
 
+            void prep_(T* Fock, T* Overlap, T* OEnergies);
             void solve_(T* Fock, T* Overlap, T* OEnergies);
 
             GPUTimer timer;
