@@ -35,7 +35,6 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformAO2MO(Matrix<double> &Fock)
         cpuBLAS::CopyVectors(Fock_FP32, Fock);
         cpuBLAS::AddVectors(1.0, F_ini_transform, Fock);
         Fock.updateGPUvalues(*blas_rt_);
-        Fock.print();
         
     }
     timer_->pop();

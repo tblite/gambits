@@ -210,7 +210,6 @@ namespace Purification
             F_.copy2host(*cuda_rt_);
             cuda_rt_->synchronize();
         }   
-        std::cout << std::endl;
     };
 
     void DensityPurifierBase::TransformMO2AO(Matrix<double>& Dens)
