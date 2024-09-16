@@ -36,9 +36,9 @@ namespace Purification
         std::shared_ptr<PolynomialFactory> poly_;
         std::unique_ptr<DMPSchemeBase> dmp_;
         //guess model to be used
-        
-        
-        
+#ifdef _CUDA
+        std::shared_ptr<CudaRuntime> cuda_rt_; 
+#endif
         // dimensions
         const size_t n_;
         const size_t n2_;
@@ -46,7 +46,7 @@ namespace Purification
         // information for the type of purification method to be used
         // Transformation Matrix
         Matrix<double> X_;
-        
+        Matrix<double> F_; 
         // pointer to timer, populated with CPU or GPU timer
         template<typename blas_impl, typename T>
         void SetScheme(const PurificationMethod PurificationType);
@@ -97,11 +97,15 @@ namespace Purification
     public:
         /// @brief Transform Fock Matrix from AO to MO basis on host
         /// @param F : Fock Matrix object
-        virtual void TransformAO2MO(Matrix<double> &F);
+        virtual void TransformAO2MO();
 
         /// @brief Transform Density from MO to AO basis on host
         /// @param Dens : Density Matrix object
         virtual void TransformMO2AO(Matrix<double> &Dens);
+
+        /// @brief Load Density Matrix guess to member variable
+        /// @param Dens : Density Matriox object
+        virtual void SetFock(const double *Fock);
 
         /// @brief Load Density Matrix guess to member variable
         /// @param Dens : Density Matriox object
@@ -114,7 +118,7 @@ namespace Purification
         /// @brief create initial Density based on a guess  
         /// @param F Fockian Matrix
         /// @param Dens Initial guess density
-        virtual void GetInitialDensity(Matrix<double>& F, Matrix<double>& Dens);
+        virtual void GetInitialDensity( Matrix<double>& Dens);
 
         virtual void SetElNum(const double elnum) {elnum_ = elnum;};
 

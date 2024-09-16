@@ -11,8 +11,23 @@ namespace Purification
     using namespace gpuBLAS;
     using namespace cpuBLAS;
 
-    template <typename blas_impl>
-    PolynomialFactoryMixed<blas_impl>::PolynomialFactoryMixed(const size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer) : 
+    template <>
+    PolynomialFactoryMixed<gpu_BLAS>::PolynomialFactoryMixed(const size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer) : 
+    PolynomialFactory{ndim, blas_rt, timer}, 
+    P_(Shape(ndim, ndim)),
+    P_diag_(ndim)
+    {
+        cudart_ = std::dynamic_pointer_cast<Run>(blas_rt);
+        if (cudart_->asyncCopy())
+        {
+            cudart_->createStream();  
+        }
+        P_.allocateGPU(*cudart_);
+        P_diag_.allocateGPU(*cudart_); 
+    };
+
+    template <>
+    PolynomialFactoryMixed<cpu_BLAS>::PolynomialFactoryMixed(const size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer) : 
     PolynomialFactory{ndim, blas_rt, timer}, 
     P_(Shape(ndim, ndim)),
     P_diag_(ndim)
@@ -20,10 +35,17 @@ namespace Purification
         cudart_ = std::dynamic_pointer_cast<Run>(blas_rt);
     };
 
-    template <typename blas_impl>
-    PolynomialFactoryMixed<blas_impl>::~PolynomialFactoryMixed() 
+    template <>
+    PolynomialFactoryMixed<gpu_BLAS>::~PolynomialFactoryMixed() 
     {
-    
+        P_.deallocateGPU(*cudart_);
+        P_diag_.deallocateGPU(*cudart_);  
+    };
+
+    template <>
+    PolynomialFactoryMixed<cpu_BLAS>::~PolynomialFactoryMixed() 
+    {
+
     };
 
     template <typename blas_impl>

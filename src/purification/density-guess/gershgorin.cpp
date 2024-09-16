@@ -11,7 +11,7 @@ namespace Purification
     {
         base->AddEntryTimer("Get Bounds");  
         
-            // Estimate Fermi leveland maximal elements in Fock Matrix
+        // Estimate Fermi leveland maximal elements in Fock Matrix
         GetBoundsGershgorin(F);
         
         base->StopTimer();
@@ -37,14 +37,12 @@ namespace Purification
         flevel_ = 0.0e0;
 
         size_t n = Fock.shape().first;
-
         Vector<double> diag_ = Fock.get_diagonal();
         Vector<double> off_diag_(diag_.size(), 0.0);
         Vector<double> one_v(n, 1.0);
 
         Fock.set_diagonal(off_diag_);
         flevel_ = diag_.sum();
-
         cpuBLAS::SymMatrixVectorProduct(Fock, one_v, off_diag_);
 
         Fock.set_diagonal(diag_);
@@ -81,11 +79,8 @@ namespace Purification
         tmp1 = b1 / b2;
         // copy Fock
         cpuBLAS::CopyVectors(Fock, Dens);
-
         tmp1 += flevel_;
         
-                
-
         // now add diagonal shift term
         for (size_t i = 0; i < Dens.shape().first; i++)
         {
@@ -106,8 +101,6 @@ namespace Purification
 
         cpuBLAS::ScaleVector(1/(fmax_-fmin_), Fock);
         cpuBLAS::CopyVectors(Fock, Dens);
-
-        Dens.print();
     };
 
 }

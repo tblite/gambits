@@ -94,12 +94,12 @@ namespace Purification
         ptr->SetElNum(ElNum);
         // create Matrix objects based on given pointers for convenience
         Matrix<double> D(ptr->getShape(), Dens, false);
-        Matrix<double> F(ptr->getShape(), Fock);
+        ptr->SetFock(Fock); 
         // Transform Fock matrix to MO basis
-        ptr->TransformAO2MO(F);
+        ptr->TransformAO2MO();
 
         //Get initial guess Density 
-        ptr->GetInitialDensity(F, D);
+        ptr->GetInitialDensity(D);
         // Set Density Guess to method class and potentially transfer to GPU
         ptr->SetDensity(D);
 
@@ -144,6 +144,7 @@ namespace Purification
 
     void DeletePointer(DensityPurifierBase *ptr)
     {
+        delete ptr->ctx;
         delete ptr;
     };
 

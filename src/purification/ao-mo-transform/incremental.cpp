@@ -5,16 +5,47 @@ namespace Purification
     using namespace cpuBLAS;
     #ifdef _CUDA
     using namespace gpuBLAS;
-    #endif
-    template<typename blas_impl>
-    AOMOTransformerIncremental<blas_impl>::AOMOTransformerIncremental(std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer)
-    : AOMOTransformer(blas_rt,timer)
+    template<>
+    AOMOTransformerIncremental<gpu_BLAS>::AOMOTransformerIncremental(const int ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer)
+    : AOMOTransformer(ndim, blas_rt,timer)
     {
         blas_rt_ = std::dynamic_pointer_cast<Run>(blas_rt);
+        tmp_ = Matrix<double>(Shape(ndim_, ndim_), *blas_rt_);
+        X_ = Matrix<double>(Shape(tmp_.shape()));
+        X_.allocateGPU(*blas_rt_);
+        tmp_FP32 = Matrix<float>(tmp_.shape(), *blas_rt_);
+        X_FP32 = Matrix<float>(tmp_.shape());
+        X_FP32.allocateGPU(*blas_rt_);
+
+        Fock_FP32 = Matrix<float>(tmp_.shape());
+        D_FP32 = Matrix<float>(tmp_.shape());
+
+        Fock_FP32.allocateGPU(*blas_rt_);
+        D_FP32.allocateGPU(*blas_rt_);
     };
 
-    template<typename blas_impl>
-    AOMOTransformerIncremental<blas_impl>::~AOMOTransformerIncremental()
+    template<>
+    AOMOTransformerIncremental<gpu_BLAS>::~AOMOTransformerIncremental()
+    {
+        X_FP32.deallocateGPU(*blas_rt_);
+
+        Fock_FP32.deallocateGPU(*blas_rt_);
+        D_FP32.deallocateGPU(*blas_rt_);
+
+        X_.deallocateGPU(*blas_rt_);
+    };
+
+    #endif
+    template<>
+    AOMOTransformerIncremental<cpu_BLAS>::AOMOTransformerIncremental(const int ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer)
+    : AOMOTransformer(ndim, blas_rt,timer)
+    {
+        blas_rt_ = std::dynamic_pointer_cast<Run>(blas_rt);
+
+    };
+
+    template<>
+    AOMOTransformerIncremental<cpu_BLAS>::~AOMOTransformerIncremental()
     {
 
     };

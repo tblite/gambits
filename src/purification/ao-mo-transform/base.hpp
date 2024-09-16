@@ -5,16 +5,17 @@ namespace Purification
     class AOMOTransformer
     {
         protected:
+            int ndim_;
             Matrix<double> X_;
             Matrix<double> tmp_;
             std::shared_ptr<Timer> timer_;
 
         public:
-            AOMOTransformer(std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer);
+            AOMOTransformer(const int ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer);
             virtual ~AOMOTransformer();
             virtual void TransformAO2MO(Matrix<double>&) = 0;
             virtual void TransformMO2AO(Matrix<double>&) = 0;
-            void SetTranformationMatrix(Matrix<double>&);
+            void SetTranformationMatrix(const double *);
             Matrix<double> GetCoefficients() {return X_;};
         
     };

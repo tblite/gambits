@@ -6,20 +6,23 @@ namespace Purification
 {
     namespace Mixed{
     using namespace gpuBLAS;
-    
-    template<typename blas_impl>
-    PolynomialFactory2<blas_impl>::PolynomialFactory2(const size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer) : 
-    PolynomialFactoryMixed<blas_impl>{ndim, blas_rt, timer},
+
+    template<>
+    PolynomialFactory2<gpu_BLAS>::PolynomialFactory2(const size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer) : 
+    PolynomialFactoryMixed<gpu_BLAS>{ndim, blas_rt, timer},
     P2_(Shape(ndim, ndim)),
     P2_diag_(ndim)
     {
-
+        P2_.allocateGPU(*(this->cudart_));
+        P2_diag_.allocateGPU(*(this->cudart_)); 
     };
 
-    template<typename blas_impl>
-    PolynomialFactory2<blas_impl>::~PolynomialFactory2()
-    {
 
+    template<>
+    PolynomialFactory2<gpu_BLAS>::~PolynomialFactory2()
+    {
+        P2_.deallocateGPU(*(this->cudart_));
+        P2_diag_.deallocateGPU(*(this->cudart_)); 
     };
 
     template<typename blas_impl>

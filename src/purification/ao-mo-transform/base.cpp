@@ -2,7 +2,8 @@
 
 namespace Purification
 {
-    AOMOTransformer::AOMOTransformer(std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer)
+    AOMOTransformer::AOMOTransformer(const int ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer) :
+    ndim_{ndim}, X_(Shape(ndim, ndim))
     {
         timer_ = timer;   
     };
@@ -12,8 +13,8 @@ namespace Purification
 
     };
 
-    void AOMOTransformer::SetTranformationMatrix(Matrix<double>& X)
+    void AOMOTransformer::SetTranformationMatrix(const double* X)
     {
-        X_ = std::move(X);
+        cpuBLAS::CopyVectors(X_.size(), X, X_.data());
     };
 } // namespace Purification

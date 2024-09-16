@@ -11,7 +11,7 @@ namespace Purification
             std::shared_ptr<Run> blas_rt_;
         
         public: 
-            AOMOTransformerPure(std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer);
+            AOMOTransformerPure(const int ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer);
             ~AOMOTransformerPure();
 
             virtual void TransformAO2MO(Matrix<double>&) override;

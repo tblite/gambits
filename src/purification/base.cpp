@@ -14,7 +14,7 @@ namespace Purification
     /// @param ndim : dimension = nmo
     /// @param nP : maximal exponent of Density Matrix needed
     DensityPurifierBase::DensityPurifierBase(const size_t ndim, const PurificationMethod Type, const PurificationRunmode Mode, const PurificationPrecision Precision) 
-    : n_{ndim}, n2_{ndim * ndim}, X_(Shape(ndim, ndim))
+    : n_{ndim}, n2_{ndim * ndim}, X_(Shape(ndim, ndim)),F_(Shape(ndim, ndim)) 
     {
         switch(Mode)
         {
@@ -22,7 +22,7 @@ namespace Purification
             std::cout << "Run on CPU" << std::endl;
             timer_ = std::make_shared<CPUTimer>();
             blas_rt_ = std::make_shared<CPURuntime>();
-            trafo_ = std::make_unique<AOMOTransformerPure<cpuBLAS::cpu_BLAS>>(blas_rt_,timer_);
+            trafo_ = std::make_unique<AOMOTransformerPure<cpuBLAS::cpu_BLAS>>(ndim, blas_rt_,timer_);
             guess_ = std::make_shared<Gershgorin>(blas_rt_);
             switch(Precision)
             {
@@ -33,17 +33,20 @@ namespace Purification
                     this->SetScheme<double, cpuBLAS::cpu_BLAS>(Type);
                     break;
                 case PURIFICATION_PRECISION_MIXED:
-                    trafo_.reset(new AOMOTransformerIncremental<cpuBLAS::cpu_BLAS>(blas_rt_,timer_));
+                    trafo_.reset(new AOMOTransformerIncremental<cpuBLAS::cpu_BLAS>(ndim, blas_rt_,timer_));
                     this->SetScheme<double, cpuBLAS::cpu_BLAS>(Type);
                     break;
             }
             break;
         case PURIFICATION_RUN_GPU:
+#ifdef _CUDA
             //std::cout << "Run on GPU" << std::endl;
-            timer_ = std::make_shared<GPUTimer>();
+            timer_ = std::make_shared<CPUTimer>();
             blas_rt_ = std::make_shared<CudaRuntime>(true);
-            trafo_ = std::make_unique<AOMOTransformerPure<gpuBLAS::gpu_BLAS>>(blas_rt_,timer_);
+            trafo_ = std::make_unique<AOMOTransformerPure<gpuBLAS::gpu_BLAS>>(ndim, blas_rt_,timer_);
             guess_ = std::make_shared<GershgorinGPU>(blas_rt_);
+            cuda_rt_ = std::dynamic_pointer_cast<CudaRuntime>(blas_rt_);
+            F_.allocateGPU(*cuda_rt_); 
             switch(Precision)
             {
                 case PURIFICATION_PRECISION_FP32:
@@ -53,10 +56,13 @@ namespace Purification
                     this->SetScheme<double, gpuBLAS::gpu_BLAS>(Type);
                     break;
                 case PURIFICATION_PRECISION_MIXED:
-                    trafo_.reset(new AOMOTransformerIncremental<gpuBLAS::gpu_BLAS>(blas_rt_,timer_));
+                    trafo_.reset(new AOMOTransformerIncremental<gpuBLAS::gpu_BLAS>(ndim, blas_rt_,timer_));
                     this->SetSchemeMixed<gpuBLAS::gpu_BLAS>(Type);
                     break;
             }
+#else
+            throw std::runtime_error("Compiled wo. GPU capability.");
+#endif
             break;
 
         }
@@ -111,7 +117,13 @@ namespace Purification
     /// @param nP : maximal exponent of Density Matrix needed
     DensityPurifierBase::~DensityPurifierBase()
     {
-        X_.release_gpu_ptr();
+#ifdef _CUDA
+        if (cuda_rt_)
+        {
+            F_.deallocateGPU(*cuda_rt_); 
+        }
+        
+#endif
     };
 
     int DensityPurifierBase::Purify()
@@ -123,8 +135,7 @@ namespace Purification
     /// @param X
     void DensityPurifierBase::SetTransformation(const double *X)
     {
-        X_ = std::move(Matrix<double>(Shape(n_, n_), X));
-        trafo_->SetTranformationMatrix(X_);
+        trafo_->SetTranformationMatrix(X);
     };
 
     /// @brief Set vector containing eigenvalues of the Fockian
@@ -136,9 +147,22 @@ namespace Purification
         guess_->GetOrbitalEnergies(vec);
     };
 
-    void DensityPurifierBase::GetInitialDensity(Matrix<double> &F, Matrix<double> &Dens)
+    /// @brief Set vector containing eigenvalues of the Fockian
+    /// @param Fock
+    void DensityPurifierBase::SetFock(const double *Fock)
+    {
+        cpuBLAS::CopyVectors(F_.size(), Fock, F_.data());
+#ifdef _CUDA
+        if (cuda_rt_)
+        {
+            F_.updateGPUvalues(*cuda_rt_);
+        }   
+#endif
+    };
+
+    void DensityPurifierBase::GetInitialDensity(Matrix<double> &Dens)
     {   
-        guess_->GetInitialDensity(F, Dens, this);
+        guess_->GetInitialDensity(F_, Dens, this);
         //guess_.reset(new Gershgorin(blas_rt_));
     }
 
@@ -178,9 +202,15 @@ namespace Purification
         poly_->GetDensity(Dens);
     };
 
-    void DensityPurifierBase::TransformAO2MO(Matrix<double>& Fock)
+    void DensityPurifierBase::TransformAO2MO()
     {
-        trafo_->TransformAO2MO(Fock);
+        trafo_->TransformAO2MO(F_);
+        if (cuda_rt_)
+        {
+            F_.copy2host(*cuda_rt_);
+            cuda_rt_->synchronize();
+        }   
+        std::cout << std::endl;
     };
 
     void DensityPurifierBase::TransformMO2AO(Matrix<double>& Dens)

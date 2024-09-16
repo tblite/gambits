@@ -7,22 +7,39 @@ namespace Purification
     using namespace gpuBLAS;
     #endif
 
-    template<typename blas_impl>
-    AOMOTransformerPure<blas_impl>::AOMOTransformerPure(std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer)
-    : AOMOTransformer(blas_rt,timer)
+    template<>
+    AOMOTransformerPure<cpu_BLAS>::AOMOTransformerPure(const int ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer)
+    : AOMOTransformer(ndim, blas_rt, timer) 
     {
         blas_rt_ = std::dynamic_pointer_cast<Run>(blas_rt);
+        tmp_ = Matrix<double>(Shape(ndim, ndim));
     };
-    template<typename blas_impl>
-    AOMOTransformerPure<blas_impl>::~AOMOTransformerPure()
+
+    template<>
+    AOMOTransformerPure<gpu_BLAS>::AOMOTransformerPure(const int ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer)
+    : AOMOTransformer(ndim, blas_rt, timer)
+    {
+        blas_rt_ = std::dynamic_pointer_cast<Run>(blas_rt);
+        tmp_ = Matrix<double>(Shape(ndim_, ndim_), *blas_rt_);
+        X_.allocateGPU(*blas_rt_);
+    };
+
+    template<>
+    AOMOTransformerPure<cpu_BLAS>::~AOMOTransformerPure()
     {
 
+    };
+
+    template<>
+    AOMOTransformerPure<gpu_BLAS>::~AOMOTransformerPure()
+    {
+        X_.deallocateGPU(*blas_rt_);
     };
 
     /// @brief Transform Fock Matrix from AO to MO basis on host
     /// @param F : Fock Matrix object
-    template<typename blas_impl>
-    void AOMOTransformerPure<blas_impl>::TransformAO2MO(Matrix<double>& Fock)
+    template<>
+    void AOMOTransformerPure<cpu_BLAS>::TransformAO2MO(Matrix<double>& Fock)
     {   
         timer_->push("AOMO Transform");
         if (tmp_.size() == 0) tmp_ = Matrix<double>(X_.shape());
@@ -51,9 +68,19 @@ namespace Purification
         timer_->push("AOMO Transform");
         MatrixMatrixProduct(*blas_rt_, Dens, X_, tmp_, 1.0, 0.0, "N", "T");
         MatrixMatrixProduct(*blas_rt_, X_, tmp_, Dens, 2.0, 0.0);
-        
         Dens.copy2host(*blas_rt_);
         blas_rt_->synchronize();
+        timer_->pop();
+    };
+
+    template<>
+    void AOMOTransformerPure<gpu_BLAS>::TransformAO2MO(Matrix<double>& Fock)
+    {   
+        timer_->push("AOMO Transform");
+        //set size of GPU buffer
+ 
+        MatrixMatrixProduct(*blas_rt_, Fock, X_, tmp_);
+        MatrixMatrixProduct(*blas_rt_, X_, tmp_, Fock, 1.0, 0.0, "T", "N");
         timer_->pop();
     };
 
