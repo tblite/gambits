@@ -21,6 +21,7 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformAO2MO(Matrix<double> &Fock)
     else
     {   
         Fock.copy2host(*blas_rt_);
+        blas_rt_->synchronize();
         // delta F stored in Fock
         cpuBLAS::AddVectors(-1.0, F_ini, Fock);
         // copy to FP32
@@ -63,6 +64,7 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformMO2AO(Matrix<double> &Dens)
     else
     {
         Dens.copy2host(*blas_rt_);
+        blas_rt_->synchronize();
         // delta F stored in Fock
         cpuBLAS::AddVectors(-1.0, D_ini, Dens);
         // copy to FP32

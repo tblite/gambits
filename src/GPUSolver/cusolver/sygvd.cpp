@@ -37,7 +37,7 @@ namespace gpusolver
         Dens_.deallocateGPU(cudart_);
         focc_.deallocateGPU(cudart_);
         //info_.release_gpu_ptr();
-        timer.print_entries();
+        //timer.print_entries();
     } 
 
     template<typename T>
