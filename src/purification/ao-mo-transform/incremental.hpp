@@ -16,6 +16,7 @@ namespace Purification
         public: 
             AOMOTransformerIncremental(const int ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer);
             ~AOMOTransformerIncremental();
+            virtual void Reset() override;
 
             virtual void TransformAO2MO(Matrix<double>&) override;
             virtual void TransformMO2AO(Matrix<double>&) override;

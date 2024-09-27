@@ -17,6 +17,7 @@ namespace Purification
             virtual void TransformMO2AO(Matrix<double>&) = 0;
             void SetTranformationMatrix(const double *);
             Matrix<double> GetCoefficients() {return X_;};
+            virtual void Reset() {};
         
     };
 } // namespace Purification

@@ -16,8 +16,9 @@ namespace Purification
             double fmax_ = 0.0;
             double fmin_ = 0.0;
             std::shared_ptr<BLASRuntime> blas_rt_;
+            size_t ndim_;
         public:
-            DMPDensityGuess(std::shared_ptr<BLASRuntime>& blas_rt);
+            DMPDensityGuess(size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt);
             virtual ~DMPDensityGuess();
             double GetFMax() {return fmax_;};
             double GetFMin() {return fmin_;};
@@ -32,7 +33,8 @@ namespace Purification
     {
         friend class SP2NiklassonAccelerated;
         public:
-            Gershgorin(std::shared_ptr<BLASRuntime>& blas_rt) : DMPDensityGuess(blas_rt) {};
+            Gershgorin(size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt) : 
+            DMPDensityGuess(ndim, blas_rt), diag_{ndim}, off_diag_{ndim, 0.0}, one_v{ndim, 1.0}  {};
             virtual ~Gershgorin() {};
             void GetInitialDensity(Matrix<double>& F, Matrix<double>& Dens, DensityPurifierBase* base) override;
             void GetOrbitalEnergies(Vector<double>& oen) {};
@@ -40,14 +42,17 @@ namespace Purification
             virtual void GetDensityGuess(Matrix<double> &Fock, Matrix<double> &Dens, double elnum);
             void GetDensityGuessNiklasson(Matrix<double> &Fock, Matrix<double> &Dens, double elnum);
             virtual void GetBoundsGershgorin(Matrix<double> &Fock);
-            
+        protected: 
+            Vector<double> diag_;
+            Vector<double> off_diag_;
+            Vector<double> one_v;
             
     };
 
     class GershgorinGPU : public Gershgorin
     {
         public:
-            GershgorinGPU(std::shared_ptr<BLASRuntime>& blas_rt) : Gershgorin(blas_rt) {cudart_ = std::dynamic_pointer_cast<CudaRuntime>(blas_rt);};
+            GershgorinGPU(size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt) : Gershgorin(ndim, blas_rt) {cudart_ = std::dynamic_pointer_cast<CudaRuntime>(blas_rt);};
             virtual ~GershgorinGPU() {};
             
         private:
@@ -68,7 +73,7 @@ namespace Purification
             double lumo_ = 0;
 
         public:
-            OrbitalEnergyGuess(std::shared_ptr<BLASRuntime>& blas_rt) : DMPDensityGuess(blas_rt) {};
+            OrbitalEnergyGuess(size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt) : DMPDensityGuess(ndim, blas_rt) {};
             virtual ~OrbitalEnergyGuess() {};
 
         public:

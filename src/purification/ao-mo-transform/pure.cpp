@@ -65,7 +65,7 @@ namespace Purification
     template<>
     void AOMOTransformerPure<gpu_BLAS>::TransformMO2AO(Matrix<double>& Dens)
     {
-        timer_->push("AOMO Transform");
+        timer_->push("MOAO Transform");
         MatrixMatrixProduct(*blas_rt_, Dens, X_, tmp_, 1.0, 0.0, "N", "T");
         MatrixMatrixProduct(*blas_rt_, X_, tmp_, Dens, 2.0, 0.0);
         Dens.copy2host(*blas_rt_);
@@ -78,7 +78,12 @@ namespace Purification
     {   
         timer_->push("AOMO Transform");
         //set size of GPU buffer
- 
+        if (X_.alloc_on_device()) 
+        {
+            std::cout << "Update GPU" <<std::endl;
+            X_.updateGPUvalues(*blas_rt_);
+        }
+        
         MatrixMatrixProduct(*blas_rt_, Fock, X_, tmp_);
         MatrixMatrixProduct(*blas_rt_, X_, tmp_, Fock, 1.0, 0.0, "T", "N");
         timer_->pop();

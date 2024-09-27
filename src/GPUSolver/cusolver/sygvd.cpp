@@ -12,7 +12,7 @@ namespace gpusolver
         Fock_(Shape(ndim, ndim)), scratch_(Shape(ndim_, ndim_), cudart_), Dens_(Shape(ndim, ndim)),
         Overlap_(Shape(ndim, ndim)), oen_(Shape(ndim, 1)), focc_(ndim)
     {   
-        cudart_.createStream();
+        //cudart_.createStream();
         Fock_.allocateGPU(cudart_);
         Overlap_.allocateGPU(cudart_);
         oen_.allocateGPU(cudart_);
@@ -126,7 +126,8 @@ namespace gpusolver
     template<typename T>
     void cuSolverSYGVD<T>::GetDensity(const T* coeff, const T* focc, T* Density)
     {
-        Fock_ = Matrix<T>(Shape(ndim_, ndim_), coeff);
+        cpu::CopyVectors(Fock_.size(), coeff, Fock_.data());
+        Fock_.updateGPUvalues(cudart_);
         this->GetDensity(focc, Density);
     }
 

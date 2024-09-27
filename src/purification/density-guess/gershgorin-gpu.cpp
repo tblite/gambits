@@ -21,9 +21,7 @@ namespace Purification
         Fock.copy2host(*cudart_);
         cudart_->synchronize();
 
-        Vector<double> diag_ = Fock.get_diagonal();
-        Vector<double> off_diag_(diag_.size(), 0.0);
-        Vector<double> one_v(n, 1.0);
+        diag_ = std::move(Fock.get_diagonal());
 
         Fock.set_diagonal(off_diag_);
         flevel_ = diag_.sum();

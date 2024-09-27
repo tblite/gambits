@@ -14,7 +14,7 @@ namespace Purification
     /// @param ndim : dimension = nmo
     /// @param nP : maximal exponent of Density Matrix needed
     DensityPurifierBase::DensityPurifierBase(const size_t ndim, const PurificationMethod Type, const PurificationRunmode Mode, const PurificationPrecision Precision) 
-    : n_{ndim}, n2_{ndim * ndim}, X_(Shape(ndim, ndim)),F_(Shape(ndim, ndim)) 
+    : n_{ndim}, n2_{ndim * ndim}, X_(Shape(ndim, ndim)),F_(Shape(ndim, ndim)), D_(Shape(ndim, ndim)) 
     {
         switch(Mode)
         {
@@ -23,7 +23,7 @@ namespace Purification
             timer_ = std::make_shared<CPUTimer>();
             blas_rt_ = std::make_shared<CPURuntime>();
             trafo_ = std::make_unique<AOMOTransformerPure<cpuBLAS::cpu_BLAS>>(ndim, blas_rt_,timer_);
-            guess_ = std::make_shared<Gershgorin>(blas_rt_);
+            guess_ = std::make_shared<Gershgorin>(ndim, blas_rt_);
             switch(Precision)
             {
                 case PURIFICATION_PRECISION_FP32:
@@ -44,9 +44,10 @@ namespace Purification
             timer_ = std::make_shared<CPUTimer>();
             blas_rt_ = std::make_shared<CudaRuntime>(true);
             trafo_ = std::make_unique<AOMOTransformerPure<gpuBLAS::gpu_BLAS>>(ndim, blas_rt_,timer_);
-            guess_ = std::make_shared<GershgorinGPU>(blas_rt_);
+            guess_ = std::make_shared<GershgorinGPU>(ndim, blas_rt_);
             cuda_rt_ = std::dynamic_pointer_cast<CudaRuntime>(blas_rt_);
-            F_.allocateGPU(*cuda_rt_); 
+            F_.allocateGPU(*cuda_rt_);
+            D_.allocateGPU(*cuda_rt_);
             switch(Precision)
             {
                 case PURIFICATION_PRECISION_FP32:
@@ -120,7 +121,8 @@ namespace Purification
 #ifdef _CUDA
         if (cuda_rt_)
         {
-            F_.deallocateGPU(*cuda_rt_); 
+            F_.deallocateGPU(*cuda_rt_);
+            D_.deallocateGPU(*cuda_rt_); 
         }
         
 #endif
@@ -160,10 +162,10 @@ namespace Purification
 #endif
     };
 
-    void DensityPurifierBase::GetInitialDensity(Matrix<double> &Dens)
+    void DensityPurifierBase::GetInitialDensity()
     {   
-        guess_->GetInitialDensity(F_, Dens, this);
-        //guess_.reset(new Gershgorin(blas_rt_));
+        guess_->GetInitialDensity(F_, D_, this);
+        
     }
 
     /// @brief print the timings
@@ -192,14 +194,19 @@ namespace Purification
         return Shape(n_, n_);
     };
     
-    void DensityPurifierBase::SetDensity(Matrix<double>& Dens)
+    void DensityPurifierBase::SetDensity()
     {
-        poly_->SetDensity(Dens);
+        if (cuda_rt_)
+        {
+            D_.copy2host(*cuda_rt_);
+            cuda_rt_->synchronize();
+        }   
+        poly_->SetDensity(D_);
     };
 
-    void DensityPurifierBase::GetDensity(Matrix<double>& Dens)
+    void DensityPurifierBase::GetDensity()
     {
-        poly_->GetDensity(Dens);
+        poly_->GetDensity(D_);  
     };
 
     void DensityPurifierBase::TransformAO2MO()
@@ -212,8 +219,19 @@ namespace Purification
         }   
     };
 
-    void DensityPurifierBase::TransformMO2AO(Matrix<double>& Dens)
+    void DensityPurifierBase::TransformMO2AO(double *Dens)
     {
-        trafo_->TransformMO2AO(Dens);
+        trafo_->TransformMO2AO(D_);
+        if (cuda_rt_)
+        {
+            D_.copy2host(*cuda_rt_);
+            cuda_rt_->synchronize();
+        }   
+        cpuBLAS::CopyVectors(D_.size(), D_.data(), Dens);
     };
+
+    void DensityPurifierBase::Reset()
+    {
+        trafo_->Reset();
+    }
 }

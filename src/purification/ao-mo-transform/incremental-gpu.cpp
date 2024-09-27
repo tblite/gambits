@@ -7,6 +7,7 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformAO2MO(Matrix<double> &Fock)
     if (first_iter)
     {
         // copy into the intial one,
+        X_.updateGPUvalues(*blas_rt_);
         F_ini = Fock;
 
         MatrixMatrixProduct(*blas_rt_, Fock, X_, tmp_);
@@ -42,6 +43,12 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformAO2MO(Matrix<double> &Fock)
 };
 
 template <>
+void AOMOTransformerIncremental<gpu_BLAS>::Reset()
+{
+    first_iter = true;
+};
+
+template <>
 void AOMOTransformerIncremental<gpu_BLAS>::TransformMO2AO(Matrix<double> &Dens)
 {
     timer_->push("MOAO Transform");
@@ -58,8 +65,7 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformMO2AO(Matrix<double> &Dens)
         blas_rt_->synchronize();
         D_ini_transform = Dens;
         first_iter = false;
-        tmp_.deallocateGPU(*blas_rt_);
-        X_.deallocateGPU(*blas_rt_);
+
     }
     else
     {

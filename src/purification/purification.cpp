@@ -93,15 +93,14 @@ namespace Purification
             printf("Number of electrons: %f \n", ElNum);
         ptr->SetElNum(ElNum);
         // create Matrix objects based on given pointers for convenience
-        Matrix<double> D(ptr->getShape(), Dens, false);
         ptr->SetFock(Fock); 
         // Transform Fock matrix to MO basis
         ptr->TransformAO2MO();
 
         //Get initial guess Density 
-        ptr->GetInitialDensity(D);
+        ptr->GetInitialDensity();
         // Set Density Guess to method class and potentially transfer to GPU
-        ptr->SetDensity(D);
+        ptr->SetDensity();
 
         // Purify the density
         int nmatmul;
@@ -120,26 +119,26 @@ namespace Purification
         }
 
         // Retrieve Density Matrix from method object
-        ptr->GetDensity(D);
+        ptr->GetDensity();
         // Transform Density to AO basis
-        ptr->TransformMO2AO(D);
+        ptr->TransformMO2AO(Dens);
 
         if (ptr->ctx->prlevel > 1)
             ptr->printTimings();
+    }
+
+    void Reset(DensityPurifierBase *ptr)
+    {
+        ptr->Reset();
     }
 
     void GetDensityMO(DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum)
     {
     }
 
-    void GetEnergyWDensityAO(DensityPurifierBase *ptr, const double* F, const double *D, double* WD)
+    void GetEnergyWDensityAO(DensityPurifierBase *ptr, const double* F, double *D, double* WD)
     {
-        Matrix<double> Fock(ptr->getShape(), F);
-        Matrix<double> Dens(ptr->getShape(), D);
-        Matrix<double> WDens(ptr->getShape(), WD, false);
-        
-
-        ptr->GetEnergyWeightedDensity(Fock, Dens, WDens);
+        ptr->GetEnergyWeightedDensity(F, D, WD);
     }
 
     void DeletePointer(DensityPurifierBase *ptr)

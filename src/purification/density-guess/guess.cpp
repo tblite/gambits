@@ -2,7 +2,8 @@
 
 namespace Purification
 {
-    DMPDensityGuess::DMPDensityGuess(std::shared_ptr<BLASRuntime>& blas_rt)
+    DMPDensityGuess::DMPDensityGuess(size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt) :
+    ndim_{ndim}
     {
         blas_rt_ = blas_rt;
     };

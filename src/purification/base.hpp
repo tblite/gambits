@@ -46,7 +46,8 @@ namespace Purification
         // information for the type of purification method to be used
         // Transformation Matrix
         Matrix<double> X_;
-        Matrix<double> F_; 
+        Matrix<double> F_;
+        Matrix<double> D_;
         // pointer to timer, populated with CPU or GPU timer
         template<typename blas_impl, typename T>
         void SetScheme(const PurificationMethod PurificationType);
@@ -92,6 +93,8 @@ namespace Purification
         /// @return Shape object with density matrix dimensions
         Shape getShape();
 
+        void Reset();
+
         /// pure virtual functions these must be defined in parent classes
     
     public:
@@ -101,7 +104,7 @@ namespace Purification
 
         /// @brief Transform Density from MO to AO basis on host
         /// @param Dens : Density Matrix object
-        virtual void TransformMO2AO(Matrix<double> &Dens);
+        virtual void TransformMO2AO(double *Dens);
 
         /// @brief Load Density Matrix guess to member variable
         /// @param Dens : Density Matriox object
@@ -109,21 +112,21 @@ namespace Purification
 
         /// @brief Load Density Matrix guess to member variable
         /// @param Dens : Density Matriox object
-        virtual void SetDensity(Matrix<double> &Dens);
+        virtual void SetDensity();
 
         /// @brief Get density from memeber variables
         /// @param Dens : Density Matriox object
-        virtual void GetDensity(Matrix<double> &Dens);
+        virtual void GetDensity();
         
         /// @brief create initial Density based on a guess  
         /// @param F Fockian Matrix
         /// @param Dens Initial guess density
-        virtual void GetInitialDensity( Matrix<double>& Dens);
+        virtual void GetInitialDensity();
 
         virtual void SetElNum(const double elnum) {elnum_ = elnum;};
 
         ///
-        virtual void GetEnergyWeightedDensity(Matrix<double>& Fock, Matrix<double>& Dens, Matrix<double>& WDens);
+        virtual void GetEnergyWeightedDensity(const double* Fock, double* Dens, double* WDens);
     };
 
 }

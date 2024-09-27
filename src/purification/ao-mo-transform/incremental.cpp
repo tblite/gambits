@@ -12,7 +12,6 @@ namespace Purification
         blas_rt_ = std::dynamic_pointer_cast<Run>(blas_rt);
         tmp_ = Matrix<double>(Shape(ndim_, ndim_), *blas_rt_);
         X_ = Matrix<double>(Shape(tmp_.shape()));
-        X_.allocateGPU(*blas_rt_);
         tmp_FP32 = Matrix<float>(tmp_.shape(), *blas_rt_);
         X_FP32 = Matrix<float>(tmp_.shape());
         X_FP32.allocateGPU(*blas_rt_);
@@ -33,6 +32,8 @@ namespace Purification
         D_FP32.deallocateGPU(*blas_rt_);
 
         X_.deallocateGPU(*blas_rt_);
+        tmp_.deallocateGPU(*blas_rt_);
+        X_.deallocateGPU(*blas_rt_);
     };
 
     #endif
@@ -48,6 +49,12 @@ namespace Purification
     AOMOTransformerIncremental<cpu_BLAS>::~AOMOTransformerIncremental()
     {
 
+    };
+
+    template <>
+    void AOMOTransformerIncremental<cpu_BLAS>::Reset()
+    {
+        first_iter = true;
     };
 
     /// @brief Transform Fock Matrix from AO to MO basis on host

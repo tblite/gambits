@@ -115,8 +115,10 @@ namespace Purification
                                  const double elnum);
     extern "C" void GetEnergyWDensityAO(DensityPurifierBase *ptr,
                                         const double *Fock,
-                                        const double *Dens,
+                                        double *Dens,
                                         double *WDens);
+
+     extern "C" void Reset(DensityPurifierBase *ptr);
 
     /////////////////////////////////////////////////
     /// \fn void DeletePointer(DensityPurifierBase* ptr)
