@@ -2,6 +2,7 @@
 #define GPUSOLVER_BASE_HPP_
 #include <cstddef>
 typedef std::size_t size_t;
+#pragma warning(disable:654)
 //#include "purification.h"
 
 namespace gpusolver
