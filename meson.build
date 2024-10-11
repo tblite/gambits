@@ -47,6 +47,7 @@ tc_purification_lib = library(
   dependencies: lib_deps,
   include_directories: inc_dirs,
   install: install,
+  link_language: 'cpp',
 )
 tc_purification_dep = declare_dependency(
   link_with: tc_purification_lib,
