@@ -16,7 +16,9 @@
 #ifndef PURIFICATION_H_
 #define PURIFICATION_H_
 #include <cstddef>
+#include <cstdint>
 typedef std::size_t size_t;
+typedef std::int32_t int32_t;
 
 // 2nd order, 3rd order or 4th order purification
 enum PurificationMethod
@@ -107,7 +109,8 @@ namespace Purification
     extern "C" void GetDensityAO(DensityPurifierBase *ptr,
                                  const double *F,
                                  double *D,
-                                 const double elnum);
+                                 const double elnum,
+                                 int32_t* info);
     /// to be done
     extern "C" void GetDensityMO(DensityPurifierBase *ptr,
                                  const double *F,

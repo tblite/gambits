@@ -165,7 +165,6 @@ namespace Purification
     void DensityPurifierBase::GetInitialDensity()
     {   
         guess_->GetInitialDensity(F_, D_, this);
-        
     }
 
     /// @brief print the timings

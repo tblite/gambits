@@ -86,9 +86,9 @@ namespace Purification
     /// @param Fock : Fock Matrix in AO basis
     /// @param Dens : Denisty Matrix returned in AO basis
     /// @param ElNum : number of electron in system
-    void GetDensityAO(DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum)
+    void GetDensityAO(DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum, int32_t* info)
     {
-
+        *info = 0;
         if (ptr->ctx->prlevel > 0)
             printf("Number of electrons: %f \n", ElNum);
         ptr->SetElNum(ElNum);
@@ -107,7 +107,7 @@ namespace Purification
         nmatmul = ptr->Purify();
 
         // Check if the purifcation converged within the given iterations
-        if ((nmatmul) < ptr->ctx->maxiter)
+        if ((nmatmul) < (ptr->ctx->maxiter))
         {
             if (ptr->ctx->prlevel > 0)
                 ptr->ctx->message("| Density matrix purification finished after a total of " + std::to_string(nmatmul) + " matrix multiplies\n");
@@ -116,6 +116,10 @@ namespace Purification
         {
             if (ptr->ctx->prlevel > 0)
                 ptr->ctx->error("| Density matrix not purified within a total of "+std::to_string(nmatmul)+" matrix multiplies\n");
+        }
+        if ((nmatmul) == (ptr->ctx->maxiter-1))
+        {
+            *info = 42;
         }
 
         // Retrieve Density Matrix from method object
