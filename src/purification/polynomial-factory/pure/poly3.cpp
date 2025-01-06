@@ -8,7 +8,7 @@ namespace Purification
     #endif
 
     template<typename T, typename blas_impl>
-    PolynomialFactory3<T, blas_impl>::PolynomialFactory3(const size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer) : 
+    PolynomialFactory3<T, blas_impl>::PolynomialFactory3(const size_t ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer) : 
     PolynomialFactory2<T, blas_impl>(ndim,  blas_rt ,timer),
     P3_(Shape(ndim, ndim))
     {

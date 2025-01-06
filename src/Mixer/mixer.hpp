@@ -6,7 +6,7 @@
  *
  * \author  Mark Heezen & Pit Steinbach
  *
- * \date    09/09/2024
+ * \date    14/09/2024
  *
  */
 
@@ -24,18 +24,22 @@ namespace Mixers
         virtual void Next(const int iter) = 0;
         virtual float Error(float dummy, int iter) {return (float)-1.0;};
         virtual double Error(double dummy, int iter) {return (double)-1.0;};
-        virtual void GetData(Vector<double>& qvec) {};
-        virtual void SetData(Vector<double>& qvec) {};
-        virtual void DiffData(Vector<double>& qvec) {};
+        virtual void GetData(double* qvec, const int size) {};
+        virtual void SetData(const double* qvec, const int size) {};
+        virtual void DiffData(const double* qvec, const int size) {};
         
-        virtual void GetData(Vector<float>& qvec) {};
-        virtual void SetData(Vector<float>& qvec) {};
-        virtual void DiffData(Vector<float>& qvec) {};
+        virtual void GetData(float* qvec, const int size) {};
+        virtual void SetData(const float* qvec, const int size) {};
+        virtual void DiffData(const float* qvec, const int size) {};
 
-        virtual void SetFDS(const int iter, const double *fock, const double *density, const double *overlap) {};
-        virtual void SetFDS(const int iter, const float *fock, const float *density, const float *overlap) {};
+        virtual void SetQ(double *fock) {};
+        virtual void SetQ(float *fock) {};
+        
+        virtual void ConstructError(double *fock, double *density, double *overlap) {};
+        virtual void ConstructError(float *fock, float *density, float *overlap) {};
+        virtual void SetError(double *error, const int xerr, const int yerr) {};
+        virtual void SetError(float *error, const int xerr, const int yerr) {};
 
-        virtual void CalcError() {};
     };
 };
 

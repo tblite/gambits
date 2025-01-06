@@ -7,7 +7,7 @@ namespace Purification
         using namespace gpuBLAS;
     #endif
     template<typename T, typename blas_impl>
-    PolynomialFactory4<T, blas_impl>::PolynomialFactory4(const size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer) : 
+    PolynomialFactory4<T, blas_impl>::PolynomialFactory4(const size_t ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer) : 
     PolynomialFactory3<T, blas_impl>(ndim, blas_rt, timer),
     P4_(Shape(ndim, ndim))
     {

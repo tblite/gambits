@@ -9,7 +9,8 @@ namespace Purification
     // elnum : electron/occupation number to be enforced during canonical purification
     // thr   : convergece threshold
     // maxit : maximum number of iterations
-    int McWeeney::Purify(Context* ctx, std::shared_ptr<PolynomialFactory>& poly, const double elnum)
+    template<typename blas_impl>
+    int McWeeney<blas_impl>::Purify(Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum)
     {
         iter_ += 1;
         double traceP = poly->GetTraceP();

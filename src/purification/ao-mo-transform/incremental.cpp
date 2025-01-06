@@ -6,42 +6,35 @@ namespace Purification
     #ifdef _CUDA
     using namespace gpuBLAS;
     template<>
-    AOMOTransformerIncremental<gpu_BLAS>::AOMOTransformerIncremental(const int ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer)
-    : AOMOTransformer(ndim, blas_rt,timer)
+    AOMOTransformerIncremental<gpu_BLAS>::AOMOTransformerIncremental(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer, bool fast)
+    : AOMOTransformerPure<gpu_BLAS>(ndim, blas_rt,timer), fast_{fast}
     {
-        blas_rt_ = std::dynamic_pointer_cast<Run>(blas_rt);
-        tmp_ = Matrix<double>(Shape(ndim_, ndim_), *blas_rt_);
-        X_ = Matrix<double>(Shape(tmp_.shape()));
         tmp_FP32 = Matrix<float>(tmp_.shape(), *blas_rt_);
         X_FP32 = Matrix<float>(tmp_.shape());
-        X_FP32.allocateGPU(*blas_rt_);
 
         Fock_FP32 = Matrix<float>(tmp_.shape());
         D_FP32 = Matrix<float>(tmp_.shape());
 
-        Fock_FP32.allocateGPU(*blas_rt_);
-        D_FP32.allocateGPU(*blas_rt_);
+        if (fast)
+        {
+            F_ini = Matrix<double>(tmp_.shape());
+            F_ini_transform = Matrix<double>(tmp_.shape());
+            D_ini = Matrix<double>(tmp_.shape());
+            D_ini_transform = Matrix<double>(tmp_.shape());
+        }
+
     };
 
     template<>
     AOMOTransformerIncremental<gpu_BLAS>::~AOMOTransformerIncremental()
     {
-        X_FP32.deallocateGPU(*blas_rt_);
-
-        Fock_FP32.deallocateGPU(*blas_rt_);
-        D_FP32.deallocateGPU(*blas_rt_);
-
-        X_.deallocateGPU(*blas_rt_);
-        tmp_.deallocateGPU(*blas_rt_);
-        X_.deallocateGPU(*blas_rt_);
     };
 
     #endif
     template<>
-    AOMOTransformerIncremental<cpu_BLAS>::AOMOTransformerIncremental(const int ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer)
-    : AOMOTransformer(ndim, blas_rt,timer)
+    AOMOTransformerIncremental<cpu_BLAS>::AOMOTransformerIncremental(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer, bool fast)
+    : AOMOTransformerPure<cpu_BLAS>(ndim, blas_rt,timer), fast_{fast}
     {
-        blas_rt_ = std::dynamic_pointer_cast<Run>(blas_rt);
 
     };
 

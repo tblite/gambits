@@ -40,5 +40,37 @@ template<>
         Purification_kernel::UpdateDiagonalGPU(*cudart_, ndim_, mat.gpu_data());
     }
 
+    // compute trace of density matrix
+    // use GPU kernels to compute trace w/o pulling the entire matrix back to the CPU
+    template <>
+    double PolynomialFactoryPure<double, gpu_BLAS>::ComputeTrace_(const Matrix<double> &Matrix)
+    {
+        double trace = 0.0;
+        timer_->push("trace"); 
+        if (grid_v.size() == 0)
+        {
+            grid_v = Vector<double>(cudart_->gridSize(ndim_ ,1));
+        }
+        trace = ComputeTrace(*cudart_, Matrix, grid_v);
+        timer_->pop();
+        return trace;
+    }
+
+    // compute trace of density matrix
+    // use GPU kernels to compute trace w/o pulling the entire matrix back to the CPU
+    template <>
+    double PolynomialFactoryPure<float, gpu_BLAS>::ComputeTrace_(const Matrix<float> &Matrix)
+    {
+        double trace = 0.0;
+        timer_->push("trace"); 
+        if (grid_v.size() == 0)
+        {
+            grid_v = Vector<float>(cudart_->gridSize(ndim_ ,1));
+        };
+        trace = ComputeTrace(*cudart_, Matrix, grid_v);
+        timer_->pop();
+        return trace;
+    }
+
     template class PolynomialFactoryPure<double, gpu_BLAS>;
     template class PolynomialFactoryPure<float, gpu_BLAS>;

@@ -105,10 +105,31 @@ else
 endif
 
 
-tcgmblas_dep = dependency(
-  'tcgm-c-blas',
+if debug == 'release'
+  add_project_arguments('-DNDEBUG', language: ['cpp', 'cuda'])
+endif
+
+if gpu == true
+  arches = get_option('gpu_arch')
+  has_nvcc = add_languages('cuda', native: false)
+  cuda = dependency('cuda', modules: ['cudart', 'cublas', 'cusolver', 'cusparse'])
+  foreach arch : arches
+    add_project_arguments(['-gencode=arch=compute_@0@,code=sm_@1@'.format(arch, arch)], language: 'cuda')
+  endforeach
+  if cc_id != 'gcc'
+    cc_bin = find_program(cc.cmd_array()[0])
+    add_project_arguments(['--allow-unsupported-compiler', '-ccbin', cc_bin.full_path()], language: 'cuda')
+  endif
+
+  lib_deps += cuda
+  add_project_arguments(['-D_CUDA'], language: ['cuda', 'cpp'])
+  add_project_arguments(['-diag-disable=2282'], language: ['cpp'])
+endif
+
+lahva_dep = dependency(
+  'lahva',
   version: '>=0.0.0',
-  fallback: ['tcgm-c-blas', 'tcgmblas_dep'],
-  default_options: ['default_library=static','gpu=true'],
+  fallback: ['lahva', 'lahva_dep'],
+  default_options: ['default_library=static'],
 )
-lib_deps += tcgmblas_dep
+lib_deps += lahva_dep

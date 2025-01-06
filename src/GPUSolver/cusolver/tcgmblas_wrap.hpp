@@ -1,26 +1,8 @@
-#ifndef GPUSOLVER_TCGMBLAS_WRAP_
-#define GPUSOLVER_TCGMBLAS_WRAP_
-#include <linalg.hpp>
-#include <tcgmblas.hpp>
-#include <tcgmblas.h>
-#include <timer.hpp>
-#ifdef _CUDA
-#include <runtime.hpp>
-#endif
+#pragma once
+
+#include "../../utils/tcgmblas_wrap.hpp"
 
 namespace gpusolver
 {
-    using namespace tcgmtensor;
-#ifdef _CUDA
-    namespace gpuBLAS
-    {
-        using namespace tcgmtensor::gpu;
-    }
-#endif
-    namespace cpuBLAS
-    {
-        using namespace tcgmtensor::cpu;
-    }
-
-} // namespace Purification
-#endif
+    using namespace BLASwrap;
+} // namespace gpusolver

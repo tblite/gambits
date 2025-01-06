@@ -26,72 +26,71 @@ namespace Mixers
         
     }
 
-    void GetData(Mixer *ptr, double *qvec, const int size)
-    {   
-        Vector<double> QVEC(size, qvec, false);
-        ptr->GetData(QVEC);
-    }
-
-    void SetData(Mixer *ptr, const double *qvec, const int size)
-    {
-        Vector<double> QVEC(size, qvec);
-        ptr->SetData(QVEC);
-    }
-
-    void DiffData(Mixer *ptr, const double *qvec, const int size)
-    {   
-        Vector<double> QVEC(size, qvec);
-        ptr->DiffData(QVEC);
-    }
-
-
-    void GetDataSP(Mixer *ptr, float *qvec, const int size)
-    {   
-        Vector<float> QVEC(size, qvec, false);
-        ptr->GetData(QVEC);
-    }
-
-    void SetDataSP(Mixer *ptr, const float *qvec, const int size)
-    {
-        Vector<float> QVEC(size, qvec);
-        ptr->SetData(QVEC);
-    }
-
-    void DiffDataSP(Mixer *ptr, const float *qvec, const int size)
-    {   
-        Vector<float> QVEC(size, qvec);
-        ptr->DiffData(QVEC);
-    }
-
-    void SetFDS(Mixer *ptr, const int iter, const double *fock, const double *density, const double *overlap) {
-        ptr->SetFDS(iter, fock, density, overlap);
-    }
-
-    void SetFDSSP(Mixer *ptr, const int iter, const float *fock, const float *density, const float *overlap) {
-        ptr->SetFDS(iter, fock, density, overlap);
-    }
-
-    void CalcError(Mixer *ptr) {
-        ptr->CalcError();
-    }
-
-    void Next(Mixer *ptr, int iter)
+    void Next(Mixer *ptr, const int iter)
     {
         ptr->Next(iter);
-    }
-
-    float GetErrorSP(Mixer *ptr, const int iter, const float dummy)
-    {
-        return ptr->Error(dummy, iter);
-    }
-
-    double GetErrorDP(Mixer *ptr, const int iter, const double dummy)
-    {        
-        return ptr->Error(dummy, iter);
     }
 
     void Destroy(Mixer *ptr)
     {
         delete ptr;
     }
+
+    void GetDataDP(Mixer *ptr, double *qvec, const int size)
+    {   
+        ptr->GetData(qvec, size);
+    }
+    void GetDataSP(Mixer *ptr, float *qvec, const int size)
+    {   
+        ptr->GetData(qvec, size);
+    }
+
+    void SetDataDP(Mixer *ptr, const double *qvec, const int size)
+    {
+        ptr->SetData(qvec, size);
+    }
+    void SetDataSP(Mixer *ptr, const float *qvec, const int size)
+    {
+        ptr->SetData(qvec, size);
+    }
+
+    void DiffDataDP(Mixer *ptr, const double *qvec, const int size)
+    {   
+        ptr->DiffData(qvec, size);
+    }
+    void DiffDataSP(Mixer *ptr, const float *qvec, const int size)
+    {   
+        ptr->DiffData(qvec, size);
+    }
+
+    void SetQDP(Mixer *ptr, double *fock) {
+        ptr->SetQ(fock);
+    }
+    void SetQSP(Mixer *ptr, float *fock) {
+        ptr->SetQ(fock);
+    }
+
+    void ConstructErrorDP(Mixer *ptr, double *fock, double *density, double *overlap) {
+        ptr->ConstructError(fock, density, overlap);
+    }
+    void ConstructErrorSP(Mixer *ptr, float *fock, float *density, float *overlap) {
+        ptr->ConstructError(fock, density, overlap);
+    }
+
+    void SetErrorDP(Mixer *ptr, double *error, const int xerr, const int yerr) {
+        ptr->SetError(error, xerr, yerr);
+    }
+    void SetErrorSP(Mixer *ptr, float *error, const int xerr, const int yerr) {
+        ptr->SetError(error, xerr, yerr);
+    }
+
+    double GetErrorDP(Mixer *ptr, const int iter, const double dummy)
+    {        
+        return ptr->Error(dummy, iter);
+    }
+    float GetErrorSP(Mixer *ptr, const int iter, const float dummy)
+    {
+        return ptr->Error(dummy, iter);
+    }
+
 }

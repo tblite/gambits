@@ -6,7 +6,7 @@
  *
  * \author  Mark Heezen & Pit Steinbach
  *
- * \date    09/09/2024
+ * \date    14/09/2024
  *
  */
 
@@ -17,19 +17,21 @@
 namespace Mixers
 {
     template <typename T, typename blas_impl, typename io_prec>
-    class MixerBase : public Mixer
+    class MixerBase : public Mixer, public TensorFactory<blas_impl>
     {
-    protected:
-        using Run = typename std::conditional<std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value, CPURuntime, CudaRuntime>::type;
-        using Timer_ = typename std::conditional<std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value, CPUTimer, GPUTimer>::type;
-
+    public:
+        using Run = typename TensorFactory<blas_impl>::RunTime;
+        using Timer_ = typename TensorFactory<blas_impl>::Timer;
+        template<typename U>
+        using Vector = typename TensorFactory<blas_impl>::Vector<U>;
+        
     public:
         MixerBase(const int ndim, const int memory, const double alpha, const int nao);
         ~MixerBase();
 
-        void GetData(Vector<io_prec> &qvec) override;
-        void SetData(Vector<io_prec> &qvec) override;
-        void DiffData(Vector<io_prec> &qvec) override;
+        void GetData(io_prec* qvec, const int size) override;
+        void SetData(const io_prec* qvec, const int size) override;
+        void DiffData(const io_prec* qvec, const int size) override;
 
     protected:
         int ndim_;

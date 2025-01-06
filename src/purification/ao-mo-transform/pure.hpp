@@ -4,18 +4,34 @@
 namespace Purification
 {
     template<typename blas_impl>
-    class AOMOTransformerPure : public AOMOTransformer
+    class AOMOTransformerPure : public AOMOTransformer<blas_impl>
     {
-        using Run = typename std::conditional<std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value, CPURuntime, CudaRuntime>::type;
-        protected:
-            std::shared_ptr<Run> blas_rt_;
         
+        protected:
+            using Run = typename AOMOTransformer<blas_impl>::Run;
+            template<typename U>
+            using Matrix = typename AOMOTransformer<blas_impl>::Matrix<U>;
+            template<typename U>
+            using LowTriMatrix = typename TensorFactory<blas_impl>::LowTriMatrix<U>;
+            template<typename U>
+            using Vector = typename TensorFactory<blas_impl>::Vector<U>;
+            std::shared_ptr<Run> blas_rt_;
+            
+            Matrix<double> X_ = Matrix<double>(Shape(this->ndim_, this->ndim_));
+            Matrix<double> tmp_;
+            LowTriMatrix<double> lowtri_ = LowTriMatrix<double>(3, 1.0);
+            //Vector<double> vec = Vector<double>(3,0.0);
+            //std::vector<Vector<double>> v = std::vector<Vector<double>>(3, Vector<double>(3));
+
         public: 
-            AOMOTransformerPure(const int ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer);
+            AOMOTransformerPure(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer);
             ~AOMOTransformerPure();
 
             virtual void TransformAO2MO(Matrix<double>&) override;
             virtual void TransformMO2AO(Matrix<double>&) override;
+
+            void SetTransformationMatrix(const double *) override;
+            double* GetCoefficients() {return X_.data();};
 
     };
 } // namespace Purification

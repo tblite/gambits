@@ -1,4 +1,0 @@
-[wrap-git]
-directory = tcgm-c-blas
-url = git@git.rwth-aachen.de:bannwarthlab/tcgm-c-blas.git
-revision = HEAD

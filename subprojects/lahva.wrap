@@ -1,0 +1,4 @@
+[wrap-git]
+directory = lahva
+url = git@git.rwth-aachen.de:bannwarthlab/lahva.git
+revision = HEAD
