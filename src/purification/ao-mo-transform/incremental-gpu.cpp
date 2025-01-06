@@ -3,43 +3,110 @@
 template <>
 void AOMOTransformerIncremental<gpu_BLAS>::TransformAO2MO(Matrix<double> &Fock)
 {
-    timer_->push("AOMO Transform");
+    if (fast_)
+    { 
     if (first_iter)
     {
         // copy into the intial one,
-        X_.updateGPUvalues(*blas_rt_);
+        timer_->push("First Transform");
+        CopyVectors(*blas_rt_, Fock, F_ini);
+        //F_ini = Fock;
+
+        MatrixMatrixProduct(*blas_rt_, Fock, X_, tmp_);
+        MatrixMatrixProduct(*blas_rt_, X_, tmp_, Fock, 1.0, 0.0, "T", "N");
+        
+        X_.deallocateGPU(*blas_rt_);
+        tmp_.deallocateGPU(*blas_rt_);
+        
+        //F_ini_transform = Fock;
+        CopyVectors(*blas_rt_, Fock, F_ini_transform); 
+        Fock.copy2host(*blas_rt_);
+        blas_rt_->synchronize();
+
+        CopyVectors(*blas_rt_, X_, X_FP32);
+        if (blas_rt_->criticalMem())
+        {
+            F_ini.copy2host(*blas_rt_);
+            F_ini_transform.copy2host(*blas_rt_);
+            X_FP32.copy2host(*blas_rt_);
+        }
+        timer_->pop();
+    }
+    else
+    {   
+        timer_->push("AOMO Transform");
+ 
+        // delta F stored in Fock
+        AddVectors(*(blas_rt_), -1.0, F_ini, Fock);
+        // copy to FP32
+
+        CopyVectors(*(blas_rt_), Fock, Fock_FP32);
+        MatrixMatrixProduct(*blas_rt_, Fock_FP32, X_FP32, tmp_FP32);
+        MatrixMatrixProduct(*blas_rt_, X_FP32, tmp_FP32, Fock_FP32, 1.0, 0.0, "T", "N");
+        CopyVectors(*(blas_rt_),Fock_FP32, Fock);
+        AddVectors(*(blas_rt_),1.0, F_ini_transform, Fock);
+        Fock.copy2host(*blas_rt_);
+        blas_rt_->synchronize();
+        timer_->pop();
+        if (blas_rt_->criticalMem())
+        {
+            F_ini.deallocateGPU(*blas_rt_);
+            F_ini_transform.deallocateGPU(*blas_rt_);
+            X_FP32.deallocateGPU(*blas_rt_);
+            tmp_FP32.deallocateGPU(*blas_rt_);
+        }
+    }
+    }
+    else
+    {
+        if (first_iter)
+    {
+        // copy into the intial one,
+        timer_->push("First Transform");
         F_ini = Fock;
 
         MatrixMatrixProduct(*blas_rt_, Fock, X_, tmp_);
         MatrixMatrixProduct(*blas_rt_, X_, tmp_, Fock, 1.0, 0.0, "T", "N");
-
+        
         Fock.copy2host(*blas_rt_);
+        X_.copy2host(*blas_rt_);
+        if (blas_rt_->criticalMem())
+        {
+            tmp_.deallocateGPU(*blas_rt_);
+        }
         blas_rt_->synchronize();
+        CopyVectors(X_, X_FP32);
         F_ini_transform = Fock;
-
-        CopyVectors(*blas_rt_, X_, X_FP32);
+        
+        timer_->pop();
     }
     else
     {   
+        timer_->push("AOMO Transform");
+
         Fock.copy2host(*blas_rt_);
         blas_rt_->synchronize();
-        // delta F stored in Fock
-        cpuBLAS::AddVectors(-1.0, F_ini, Fock);
+        AddVectors(-1.0, F_ini, Fock);
         // copy to FP32
-
-        cpuBLAS::CopyVectors(Fock, Fock_FP32);
-
-        Fock_FP32.copy2device(*blas_rt_);
+        CopyVectors(Fock, Fock_FP32);
+        
         MatrixMatrixProduct(*blas_rt_, Fock_FP32, X_FP32, tmp_FP32);
         MatrixMatrixProduct(*blas_rt_, X_FP32, tmp_FP32, Fock_FP32, 1.0, 0.0, "T", "N");
         Fock_FP32.copy2host(*blas_rt_);
         blas_rt_->synchronize();
-        cpuBLAS::CopyVectors(Fock_FP32, Fock);
-        cpuBLAS::AddVectors(1.0, F_ini_transform, Fock);
-        Fock.updateGPUvalues(*blas_rt_);
+        CopyVectors( Fock_FP32, Fock);
+        AddVectors( 1.0, F_ini_transform, Fock);
+
+        if (blas_rt_->criticalMem())
+        {
+            X_FP32.deallocateGPU(*blas_rt_);
+            tmp_FP32.deallocateGPU(*blas_rt_);
+        }
         
+        timer_->pop();
     }
-    timer_->pop();
+    }
+    
 };
 
 template <>
@@ -51,39 +118,98 @@ void AOMOTransformerIncremental<gpu_BLAS>::Reset()
 template <>
 void AOMOTransformerIncremental<gpu_BLAS>::TransformMO2AO(Matrix<double> &Dens)
 {
-    timer_->push("MOAO Transform");
+    if (fast_)
+    {
     if (first_iter)
     {
+        timer_->push("First Transform");
+        // copy into the intial one,
+        CopyVectors(*blas_rt_, Dens, D_ini);
+
+        
+        MatrixMatrixProduct(*blas_rt_, Dens, X_, tmp_, 1.0, 0.0, "N", "T");
+        MatrixMatrixProduct(*blas_rt_, X_, tmp_, Dens, 2.0, 0.0);
+
+        CopyVectors(*blas_rt_, Dens, D_ini_transform);
+
+        first_iter = false;
+        tmp_.deallocateGPU(*blas_rt_);
+        X_.deallocateGPU(*blas_rt_);
+        timer_->pop();
+    }
+    else
+    {
+        timer_->push("MOAO Transform");
+       
+        AddVectors(*blas_rt_, -1.0, D_ini, Dens);
+        // copy to FP32
+
+        CopyVectors(*blas_rt_, Dens, D_FP32);
+        MatrixMatrixProduct(*blas_rt_, D_FP32, X_FP32, tmp_FP32, 1.0, 0.0, "N", "T");
+        MatrixMatrixProduct(*blas_rt_, X_FP32, tmp_FP32, D_FP32, 2.0);
+        
+        CopyVectors(*blas_rt_, D_FP32, Dens);
+        AddVectors(*blas_rt_, 1.0, D_ini_transform, Dens);
+        if (blas_rt_->criticalMem())
+        {
+            D_ini.copy2device(*blas_rt_);
+            D_ini_transform.copy2device(*blas_rt_);
+            X_FP32.deallocateGPU(*blas_rt_);
+            tmp_FP32.deallocateGPU(*blas_rt_);
+        }
+        Dens.copy2host(*blas_rt_);
+        blas_rt_->synchronize();
+        timer_->pop();
+    }
+    }
+    else
+    {
+        if (first_iter)
+    {
+        timer_->push("First Transform");
+        Dens.copy2host(*blas_rt_);
+        blas_rt_->synchronize();
         // copy into the intial one,
         D_ini = Dens;
 
-        Dens.copy2device(*blas_rt_);
         MatrixMatrixProduct(*blas_rt_, Dens, X_, tmp_, 1.0, 0.0, "N", "T");
         MatrixMatrixProduct(*blas_rt_, X_, tmp_, Dens, 2.0, 0.0);
 
         Dens.copy2host(*blas_rt_);
         blas_rt_->synchronize();
+
         D_ini_transform = Dens;
         first_iter = false;
 
+        tmp_.deallocateGPU(*blas_rt_);
+        X_.deallocateGPU(*blas_rt_);
+        timer_->pop();
     }
     else
     {
+        timer_->push("MOAO Transform");
         Dens.copy2host(*blas_rt_);
         blas_rt_->synchronize();
         // delta F stored in Fock
-        cpuBLAS::AddVectors(-1.0, D_ini, Dens);
+        AddVectors( -1.0, D_ini, Dens);
         // copy to FP32
-
-        cpuBLAS::CopyVectors(Dens, D_FP32);
+        CopyVectors(Dens, D_FP32); 
+    
 
         D_FP32.copy2device(*blas_rt_);
         MatrixMatrixProduct(*blas_rt_, D_FP32, X_FP32, tmp_FP32, 1.0, 0.0, "N", "T");
         MatrixMatrixProduct(*blas_rt_, X_FP32, tmp_FP32, D_FP32, 2.0);
         D_FP32.copy2host(*blas_rt_);
         blas_rt_->synchronize();
-        cpuBLAS::CopyVectors(D_FP32, Dens);
-        cpuBLAS::AddVectors(1.0, D_ini_transform, Dens);
+        if (blas_rt_->criticalMem())
+        {
+            X_FP32.deallocateGPU(*blas_rt_);
+            tmp_FP32.deallocateGPU(*blas_rt_);
+        }
+        CopyVectors(D_FP32, Dens);
+        AddVectors( 1.0, D_ini_transform, Dens);
+        
+        timer_->pop();
     }
-    timer_->pop();
+    }
 };

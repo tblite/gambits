@@ -9,9 +9,10 @@ namespace Purification
     //  elnum : electron/occupation number to be enforced during canonical purification
     //  ctx->thrPP   : convergece thre_eshold
     //  ctx->maxiter : maximum number of iterations
-    int SP2Niklasson::Purify(Context* ctx, std::shared_ptr<PolynomialFactory>& poly, const double elnum)
+    template<typename blas_impl>
+    int SP2Niklasson<blas_impl>::Purify(Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum)
     {
-        iter_ += 1;
+        this->iter_ += 1;
         double traceP = poly->GetTraceP();
 
         double errIdemp = 1.e10; // initialize to something large
@@ -27,7 +28,6 @@ namespace Purification
             double tracePP = poly->GetPP();
             // compute idempotency error via trace
             errIdemp = tracePP - traceP;
-
             // are we converged?
             if ((errIdemp * errIdemp) < ctx->thrPP * ctx->thrPP)
                 break;
@@ -48,14 +48,14 @@ namespace Purification
         return nmatmul;
     }
 
-    int SP2NiklassonAccelerated::Purify(Context* ctx, std::shared_ptr<PolynomialFactory>& poly, const double elnum)
+    template<typename blas_impl>
+    int SP2NiklassonAccelerated<blas_impl>::Purify(Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum)
     {
         
-        std::cout << "Accelerated SP2" << std::endl;
         gap_ = guess_->GetGap();
         double alpha = 1.0, x1 = 1.0, x2 = 0;
         timer_->push("Get Bonds");
-        if (iter_ > 1)
+        if (this->iter_ > 1)
         {
             this->EigenvalueBounds();
             x1 = (guess_->GetFMax()-homo_out)/gap_;
@@ -71,7 +71,7 @@ namespace Purification
         // run purification cycles
         for (int ip = 0; ip < ctx->maxiter; ip++)
         {
-            iter_ += 1;
+            this->iter_ += 1;
             // calculate P*P and its trace
         
             double tracePP = poly->GetPP();
@@ -113,16 +113,17 @@ namespace Purification
         poly->Reset();
         return nmatmul;
     }
-
-    void SP2NiklassonAccelerated::EigenvalueBounds()
+    
+    template<typename blas_impl>
+    void SP2NiklassonAccelerated<blas_impl>::EigenvalueBounds()
     {
-        int i = iter_;
+        int i = this->iter_;
         double x1 = 1, x2 = 1, x3 = 0, x4 = 0;
         
         double trace_i, frob_i;
         gap_ = guess_->GetGap();
 
-        for (int i = iter_ ; i >= 0 ; i--)
+        for (int i = this->iter_ ; i >= 0 ; i--)
         {   
             if (frob_[i] < gamma_ - (gamma_ * gamma_))
             {
@@ -134,7 +135,6 @@ namespace Purification
             double y4 = 0.5*(1+std::sqrt(1-4*frob_i*frob_i/trace_i));
             for (int j = i; j >= 0; j--)
             {
-                //std::cout << j << std::endl;
                 double accel_j = accel_[j];
                 if (p_[j])
                 {
@@ -173,5 +173,10 @@ namespace Purification
         lumo_out = guess_->GetFMax() - gap_ * x1;  
         
     }
+
+    template class SP2NiklassonAccelerated<cpuBLAS::cpu_BLAS>;
+    template class SP2NiklassonAccelerated<gpuBLAS::gpu_BLAS>;
+    template class SP2Niklasson<cpuBLAS::cpu_BLAS>;
+    template class SP2Niklasson<gpuBLAS::gpu_BLAS>;
 
 } // namespace Purification

@@ -1,28 +1,7 @@
 #pragma once
-#include <linalg.hpp>
-#include <tcgmblas.hpp>
-#include <tcgmblas.h>
-#include <timer.hpp>
-#include <runtime.hpp>
+#include "../utils/tcgmblas_wrap.hpp"
 
 namespace Purification
 {
-    using namespace tcgmtensor;
-
-    
-    namespace gpuBLAS
-    {
-        using namespace tcgmtensor::gpu;
-        struct gpu_BLAS{
-    
-        };
-    };
-    namespace cpuBLAS
-    {
-        using namespace tcgmtensor::cpu;
-        struct cpu_BLAS{
-            
-        };    
-    };
-           
-} // namespace Purification
+    using namespace BLASwrap;   
+} // namespace Purifictaion

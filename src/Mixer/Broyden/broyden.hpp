@@ -20,7 +20,13 @@ namespace Mixers
     template <typename T, typename blas_impl>
     class Broyden : public MixerBase<T, blas_impl, T>
     {
-
+    private:
+        template<typename U>
+        using Vector = typename TensorFactory<blas_impl>::Vector<U>;
+        template<typename U>
+        using Matrix = typename TensorFactory<blas_impl>::Matrix<U>;   
+        template<typename U>
+        using LowTriMatrix = typename TensorFactory<blas_impl>::LowTriMatrix<U>;    
     public:
         Broyden(const int ndim, const int memory, const double alpha, const int nao);
         ~Broyden();

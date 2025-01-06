@@ -7,10 +7,12 @@ namespace Purification
     using namespace cpuBLAS;
 
     template <typename T, typename blas_impl>
-    PolynomialFactoryPure<T, blas_impl>::PolynomialFactoryPure(const size_t ndim, std::shared_ptr<BLASRuntime> &blas_rt, std::shared_ptr<Timer> &timer) : PolynomialFactory{ndim, blas_rt, timer},
-                                                                                                                                                          P_(Shape(ndim, ndim))
+    PolynomialFactoryPure<T, blas_impl>::PolynomialFactoryPure(const size_t ndim, std::shared_ptr<Run> &blas_rt, std::shared_ptr<Timer> &timer) : 
+    PolynomialFactory<blas_impl>{ndim, blas_rt, timer},
+    P_(Shape(ndim, ndim))
     {
-        cudart_ = std::dynamic_pointer_cast<Run>(blas_rt);
+        cudart_ = blas_rt;
+
     };
 
     template <typename T, typename blas_impl>
@@ -22,14 +24,26 @@ namespace Purification
     double PolynomialFactoryPure<T, blas_impl>::GetTraceP()
     {
         traceP_ = 0.0;
-        traceP_ = ComputeTrace(*cudart_, P_);
+        traceP_ = ComputeTrace_(P_);
         return traceP_;
     }
 
     // compute trace of density matrix
     // use GPU kernels to compute trace w/o pulling the entire matrix back to the CPU
-    template <typename T, typename blas_impl>
-    double PolynomialFactoryPure<T, blas_impl>::ComputeTrace_(const Matrix<T> &Matrix)
+    template <>
+    double PolynomialFactoryPure<float, cpu_BLAS>::ComputeTrace_(const Matrix<float> &Matrix)
+    {
+        double trace = 0.0;
+        timer_->push("trace");
+        trace = ComputeTrace(*cudart_, Matrix);
+        timer_->pop();
+        return trace;
+    }
+
+    // compute trace of density matrix
+    // use GPU kernels to compute trace w/o pulling the entire matrix back to the CPU
+    template <>
+    double PolynomialFactoryPure<double, cpu_BLAS>::ComputeTrace_(const Matrix<double> &Matrix)
     {
         double trace = 0.0;
         timer_->push("trace");

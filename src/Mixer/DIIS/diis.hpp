@@ -6,7 +6,7 @@
  *
  * \author  Mark Heezen & Pit Steinbach
  *
- * \date    09/09/2024
+ * \date    14/09/2024
  *
  */
 
@@ -20,15 +20,23 @@ namespace Mixers
     template<typename T, typename blas_impl, typename io_prec>
     class DIIS : public MixerBase<T, blas_impl, io_prec>
     {
+    private:
+        template<typename U>
+        using Vector = typename TensorFactory<blas_impl>::Vector<U>;
+        template<typename U>
+        using Matrix = typename TensorFactory<blas_impl>::Matrix<U>;   
+        template<typename U>
+        using LowTriMatrix = typename TensorFactory<blas_impl>::LowTriMatrix<U>;        
    
     public:
         DIIS(const int ndim, const int memory, const double alpha, const int nao);
         ~DIIS();
 
         void Next(const int inter) override;
-        io_prec Error(io_prec dummy, int iter) override;
-        void SetFDS(const int iter, const io_prec *fock, const io_prec *density, const io_prec *overlap) override;
-        void CalcError() override;
+        io_prec Error(io_prec dummy, const int iter) override;
+        void SetQ(io_prec *fock) override;
+        void ConstructError(io_prec *fock, io_prec *density, io_prec *overlap) override;
+        void SetError(io_prec *error, const int xerr, const int yerr) override;
         void Reset();
 
     private:
@@ -36,8 +44,13 @@ namespace Mixers
         using MixerBase<T, blas_impl, io_prec>::memory_;
         using MixerBase<T, blas_impl, io_prec>::alpha_;
         using MixerBase<T, blas_impl, io_prec>::nao_;
-
+        
         int dim_;
+        int simcount_ = 0;
+        int dependency_place_;
+
+        bool first_ = true;
+        bool dependency_ = false;
 
         Matrix<T> Fock1_ = Matrix<T>(Shape(nao_, nao_));
         Matrix<T> Fock_ = Matrix<T>(Shape(nao_, nao_));
@@ -46,11 +59,10 @@ namespace Mixers
         Matrix<T> temp_ = Matrix<T>(Shape(nao_,nao_));
         Matrix<T> temp2_ = Matrix<T>(Shape(nao_,nao_));
 
-        Matrix<T> FDS_SDF = Matrix<T>(Shape(nao_, nao_));
+        Matrix<T> Error_ = Matrix<T>(Shape(nao_, nao_));
 
         std::vector<Matrix<T>> E_ = std::vector<Matrix<T>>(memory_, Matrix<T>(Shape(nao_, nao_)));
         std::vector<Vector<T>> Q_ = std::vector<Vector<T>>(memory_, Vector<T>(nao_*nao_));
-        std::vector<Vector<T>> DQ_ = std::vector<Vector<T>>(memory_, Vector<T>(nao_*nao_));
 
         LowTriMatrix<T> B_ = LowTriMatrix<T>(Shape(memory_ + 1, memory_ + 1), 0.0);
         LowTriMatrix<T> Bcopy_ = LowTriMatrix<T>(Shape(memory_ + 1, memory_ + 1), 0.0);

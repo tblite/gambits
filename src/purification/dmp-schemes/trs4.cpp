@@ -10,7 +10,8 @@ namespace Purification
     //  elnum : electron/occupation number to be enforced during canonical purification
     //  thr   : convergece threshold
     //  maxit : maximum number of iterations
-    int TRS4Niklasson::Purify(Context* ctx, std::shared_ptr<PolynomialFactory>& poly, const double elnum)
+    template<typename blas_impl>
+    int TRS4Niklasson<blas_impl>::Purify(Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum)
     {
         iter_ += 1;
         // default values for 4th order polynomial
@@ -64,5 +65,6 @@ namespace Purification
         return nmatmul;
     }
 
-
+    template class TRS4Niklasson<cpuBLAS::cpu_BLAS>;
+    template class TRS4Niklasson<gpuBLAS::gpu_BLAS>;
 }

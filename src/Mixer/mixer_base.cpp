@@ -25,27 +25,30 @@ using namespace cpuBLAS;
 
     // All functions will be executed on the CPU, since it will be ineficient to perform for various small vectors on the GPU
     template <typename T, typename blas_impl, typename io_prec>
-    void MixerBase<T, blas_impl, io_prec>::GetData(Vector<io_prec> &qvec)
+    void MixerBase<T, blas_impl, io_prec>::GetData(io_prec* q, const int size)
     {
         timer_->push("Get Data");
+        Vector<io_prec> qvec(size, q, false);
         cpuBLAS::CopyVectors(qvec.size(), &q_[iget_], qvec.data());
         iget_ += qvec.size();
         timer_->pop(); // Get Data
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void MixerBase<T, blas_impl, io_prec>::SetData(Vector<io_prec> &qvec)
+    void MixerBase<T, blas_impl, io_prec>::SetData(const io_prec* q, const int size)
     {
         timer_->push("Set Data");
+        Vector<io_prec> qvec(size, q);
         cpuBLAS::CopyVectors(qvec.size(), qvec.data(), &q_[iset_]);
         iset_ += qvec.size();
         timer_->pop(); // Set Data
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void MixerBase<T, blas_impl, io_prec>::DiffData(Vector<io_prec> &qvec)
+    void MixerBase<T, blas_impl, io_prec>::DiffData(const io_prec* q, const int size)
     {
         timer_->push("Diff Data");
+        Vector<io_prec> qvec(size, q);
         cpuBLAS::CopyVectors(qvec.size(), qvec.data(), &dq_[idiff_]);
         cpuBLAS::AddVectors(qvec.size(), -1, &q_[idiff_], &dq_[idiff_]);
         idiff_ += qvec.size();

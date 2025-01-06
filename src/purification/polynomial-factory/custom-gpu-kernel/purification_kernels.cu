@@ -144,7 +144,7 @@ namespace Purification
         /// @param diag diagonal values in FP64
         /// @param off_diag off-diagonal matrix in FP32, Trace = 0
         /// @param FP64_matrix FP64 output Matrix
-        void GetMatrixMixed(CudaRuntime &cudart, Vector<double> &diag, Matrix<float> &off_diag, Matrix<double> &FP64_matrix)
+        void GetMatrixMixed(CudaRuntime &cudart, gpu::Vector_<double> &diag, gpu::Matrix_<float> &off_diag, gpu::Matrix_<double> &FP64_matrix)
         {
             dim3 nThreadsPerBlock(cudart.blockSize(), 1);
             dim3 nBlocksPerGrid(cudart.gridSize(diag.size(), 1), diag.size());
@@ -158,7 +158,7 @@ namespace Purification
         /// @param FP64_matrix Input FP64 Matrix
         /// @param diag FP64 vector holding diagonal values
         /// @param off_diag FP32 off-diagonal matrix
-        void SetMatrixMixed(CudaRuntime &cudart, Matrix<double> &FP64_matrix, Vector<double> &diag, Matrix<float> &off_diag)
+        void SetMatrixMixed(CudaRuntime &cudart, gpu::Matrix_<double> &FP64_matrix, gpu::Vector_<double> &diag, gpu::Matrix_<float> &off_diag)
         {
             dim3 nThreadsPerBlock(cudart.blockSize(), 1);
             dim3 nBlocksPerGrid(cudart.gridSize(diag.size(), 1), diag.size());

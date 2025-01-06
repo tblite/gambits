@@ -14,39 +14,57 @@ namespace Mixers
     template <typename T, typename blas_impl, typename io_prec>
     DIIS<T, blas_impl, io_prec>::DIIS(const int ndim_, const int memory, const double alpha, const int nao)
         : MixerBase<T, blas_impl, io_prec>(ndim_, memory, alpha, nao)
-    {}
+    {
+    }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void DIIS<T, blas_impl, io_prec>::SetFDS(const int iter, const io_prec *fock, const io_prec *density, const io_prec *overlap)
+    void DIIS<T, blas_impl, io_prec>::SetQ(io_prec *fock)
     {
 
-        if (iter == 1)
+        if (first_ == true)
         {
             CopyVectors(nao_ * nao_, fock, Fock1_.data());
+            first_ = false;
         }
         else
         {
-
-            CopyVectors(nao_*nao_, fock, Fock_.data());
-            CopyVectors(nao_*nao_, density, Density_.data());
-            CopyVectors(nao_*nao_, overlap, Overlap_.data());
-            CopyVectors(nao_*nao_, fock, this->q_.data());
-
+            CopyVectors(nao_ * nao_, fock, this->q_.data());
         }
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void DIIS<T, blas_impl, io_prec>::CalcError()
+    void DIIS<T, blas_impl, io_prec>::ConstructError(io_prec *fock, io_prec *density, io_prec *overlap)
     {
-        // Calculate SDF-FDS
-        this->timer_->push("Calculate SDF-FDS");
+
+        this->timer_->push("Calculate FDS-SDF");
+
+        CopyVectors(nao_ * nao_, fock, Fock_.data());
+        CopyVectors(nao_ * nao_, density, Density_.data());
+        CopyVectors(nao_ * nao_, overlap, Overlap_.data());
 
         MatrixMatrixProduct(*(this->blas_rt_), Fock_, Density_, temp_, 1, 0, "N", "N");
         MatrixMatrixProduct(*(this->blas_rt_), temp_, Overlap_, temp2_, 1, 0, "N", "N");
-        CopyVectors(*(this->blas_rt_), temp2_, temp_);
-        AddMatrices(*(this->blas_rt_), temp_, temp2_, FDS_SDF, (T)1.0, (T)-1.0, "N", "T");
+        AddMatrices(*(this->blas_rt_), temp2_, temp2_, Error_, (T)1.0, (T)-1.0, "N", "T");
 
-        this->timer_->pop(); // Calculate SDF-FDS
+        this->timer_->pop(); // Calculate FDS-SDF
+    }
+
+    template <typename T, typename blas_impl, typename io_prec>
+    void DIIS<T, blas_impl, io_prec>::SetError(io_prec *error, const int xerr, const int yerr)
+    {
+
+        this->timer_->push("Set error vector");
+
+        if (first_ == true)
+        {
+            Error_ = Matrix<T>(Shape(xerr, yerr));
+        }
+        else
+        {
+            CopyVectors(xerr * yerr, error, Error_.data());
+        }
+
+        this->timer_->pop(); // Set error vector
     }
 
     template <typename T, typename blas_impl, typename io_prec>
@@ -54,21 +72,61 @@ namespace Mixers
     {
 
         const int itn = iter - 1;
-        const int it1 = (itn - 1) % memory_;
-        dim_ = std::min(memory_, itn) + 1;
+        const int it1 = (itn - simcount_ - 1) % memory_;
 
-        Q_[it1] = this->q_;
-        DQ_[it1] = this->dq_;
-
-        E_[it1] = FDS_SDF;
-
-        // Construct B matrix
-        this->timer_->push("Construct B matrix and solution vector");
-        B_(it1 + 1, 0) = -1.0;
-#pragma omp parallel for
-        for (int j = 1; j < dim_; j++)
+        // Check if the error vectors are too similar which could lead to convergence issues
+        if (iter > 2)
         {
-            B_(it1 + 1, j) = cpu::FrobeniusInnerProduct(E_[it1], E_[j - 1]); // Doesn't exist for GPU yet
+            dependency_ = false;
+            for (dependency_place_ = 0; dependency_place_ < dim_-1; dependency_place_++)
+            {
+                ScaleVector(0.0, temp_);
+                AddMatrices(*(this->blas_rt_), E_[dependency_place_], Error_, temp_, (T)1.0, (T)-1.0, "N", "N");
+
+                if (abs(temp_.data()[IndexMaxFromVector(temp_) + 1]) < 1.0e-10)
+                {
+                    dependency_ = true;
+                    simcount_ = simcount_ + 1;
+                    break;
+                }
+            }
+        }
+
+        dim_ = std::min(memory_, itn - simcount_) + 1;
+
+        if (dependency_ == true)
+        {
+            Q_[dependency_place_] = this->q_;
+            E_[dependency_place_] = Error_;
+
+            // Construct B matrix
+            this->timer_->push("Construct B matrix");
+            B_(dependency_place_ + 1, 0) = -1.0;
+#pragma omp parallel for
+            for (int i = 2; i < dim_; i++)
+            {
+                for (int j = 2; j < dim_; j++)
+                {
+                    B_(i, j) = cpu::FrobeniusInnerProduct(E_[i - 1], E_[j - 1]); // Doesn't exist for GPU yet
+                }
+            }
+            this->timer_->pop(); // Construct B matrix
+        }
+        else
+        {
+            Q_[it1] = this->q_;
+            E_[it1] = Error_;
+
+            // Construct B matrix
+            this->timer_->push("Construct B matrix");
+            B_(it1 + 1, 0) = -1.0;
+
+#pragma omp parallel for
+            for (int j = 1; j < dim_; j++)
+            {
+                B_(it1 + 1, j) = cpu::FrobeniusInnerProduct(E_[it1], E_[j - 1]); // Doesn't exist for GPU yet
+            }
+            this->timer_->pop(); // Construct B matrix
         }
 
         if (iter == 2)
@@ -79,7 +137,6 @@ namespace Mixers
             Reset();
             return;
         }
-        this->timer_->pop(); // Construct B matrix and solution vector
 
         // Construct solution vector
         ScaleVector(*(this->blas_rt_), 0.0, c_);
@@ -87,7 +144,7 @@ namespace Mixers
 
         // Solve system of equations
         this->timer_->push("Solve system of equations");
-        if (itn < memory_)
+        if (itn - simcount_ < memory_)
         { // B is not full so a smaller matrix must be used for the LAPACK call
             LowTriMatrix<T> Bsmall(Shape(dim_, dim_), 0.0);
             Matrix<T> csmall(Shape(dim_, 1), 0.0);
@@ -124,11 +181,11 @@ namespace Mixers
         // this->timer_->print_entries();
     }
 
-template <typename T, typename blas_impl, typename io_prec>
-    io_prec DIIS<T, blas_impl, io_prec>::Error(io_prec dummy, int iter)
+    template <typename T, typename blas_impl, typename io_prec>
+    io_prec DIIS<T, blas_impl, io_prec>::Error(io_prec dummy, const int iter)
     {
 
-        if (iter < 2)
+        if (iter == 1)
         {
             return FrobeniusNorm(*(this->blas_rt_), this->dq_) * std::sqrt(1.0 / ndim_);
         }
@@ -136,7 +193,6 @@ template <typename T, typename blas_impl, typename io_prec>
         int index;
         index = IndexMaxFromVector(E_[(iter - 2) % memory_]);
         return E_[(iter - 2) % memory_].data()[index];
-
     }
 
     template <typename T, typename blas_impl, typename io_prec>
@@ -150,7 +206,7 @@ template <typename T, typename blas_impl, typename io_prec>
         iget_ = 0;
         iset_ = 0;
         idiff_ = 0;
-        ScaleVector(0.0, FDS_SDF);
+        ScaleVector(0.0, Error_);
     };
 
     template <>
@@ -159,7 +215,7 @@ template <typename T, typename blas_impl, typename io_prec>
         iget_ = 0;
         iset_ = 0;
         idiff_ = 0;
-        ScaleVector(0.0, FDS_SDF);
+        ScaleVector(0.0, Error_);
     };
 
     template <>
@@ -168,7 +224,7 @@ template <typename T, typename blas_impl, typename io_prec>
         iget_ = 0;
         iset_ = 0;
         idiff_ = 0;
-        ScaleVector(0.0, FDS_SDF);
+        ScaleVector(0.0, Error_);
     };
 
     template <>
@@ -177,7 +233,7 @@ template <typename T, typename blas_impl, typename io_prec>
         iget_ = 0;
         iset_ = 0;
         idiff_ = 0;
-        ScaleVector(0.0, FDS_SDF);
+        ScaleVector(0.0, Error_);
     };
 
 #ifdef _CUDA
@@ -187,7 +243,7 @@ template <typename T, typename blas_impl, typename io_prec>
         iget_ = 0;
         iset_ = 0;
         idiff_ = 0;
-        ScaleVector(0.0, FDS_SDF);
+        ScaleVector(0.0, Error_);
         q_.copy2host(*(this->blas_rt_));
     };
 
@@ -197,7 +253,7 @@ template <typename T, typename blas_impl, typename io_prec>
         iget_ = 0;
         iset_ = 0;
         idiff_ = 0;
-        ScaleVector(0.0, FDS_SDF);
+        ScaleVector(0.0, Error_);
         q_.copy2host(*(this->blas_rt_));
     };
 
@@ -207,7 +263,7 @@ template <typename T, typename blas_impl, typename io_prec>
         iget_ = 0;
         iset_ = 0;
         idiff_ = 0;
-        ScaleVector(0.0, FDS_SDF);
+        ScaleVector(0.0, Error_);
         q_.copy2host(*(this->blas_rt_));
     };
 
@@ -217,7 +273,7 @@ template <typename T, typename blas_impl, typename io_prec>
         iget_ = 0;
         iset_ = 0;
         idiff_ = 0;
-        ScaleVector(0.0, FDS_SDF);
+        ScaleVector(0.0, Error_);
         q_.copy2host(*(this->blas_rt_));
     };
 
