@@ -67,9 +67,7 @@ namespace Purification
         }
         
         // Create context object within method object
-        ptr->AddEntryTimer("Create Context.");
         ptr->ctx = new Context(printlevel, maxit, thrPP);
-        ptr->StopTimer();
         // return pointer to method object
         return ptr;
     }

@@ -9,7 +9,7 @@ namespace Purification
     /// @param Dens Initial guess density
     void GershgorinGPU::GetInitialDensity(Matrix<double>& F, Matrix<double>& Dens, DensityPurifierBase* base)
     {
-        base->AddEntryTimer("Get Bounds");  
+        base->AddEntryTimer("Guess");  
         
         // Estimate Fermi leveland maximal elements in Fock Matrix
         GetBoundsGershgorin(F);

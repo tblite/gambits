@@ -4,7 +4,10 @@ template <>
 void AOMOTransformerIncremental<gpu_BLAS>::TransformAO2MO(Matrix<double> &Fock)
 {
     if (fast_)
-    { 
+    {
+        if ((! first_iter) && FrobeniusNorm(*(blas_rt_), Fock, F_ini) > 1.0 ) first_iter = true;
+     
+         
     if (first_iter)
     {
         // copy into the intial one,
@@ -39,7 +42,6 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformAO2MO(Matrix<double> &Fock)
         // delta F stored in Fock
         AddVectors(*(blas_rt_), -1.0, F_ini, Fock);
         // copy to FP32
-
         CopyVectors(*(blas_rt_), Fock, Fock_FP32);
         MatrixMatrixProduct(*blas_rt_, Fock_FP32, X_FP32, tmp_FP32);
         MatrixMatrixProduct(*blas_rt_, X_FP32, tmp_FP32, Fock_FP32, 1.0, 0.0, "T", "N");
