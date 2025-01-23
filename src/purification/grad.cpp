@@ -2,14 +2,20 @@
 
 namespace Purification
 {
-    
-    void DensityPurifierBase::GetEnergyWeightedDensity(const double* Fock, double* Dens, double* WDens)
-    {   
-
+    template<typename blas_impl>
+    void DensityPurifier<blas_impl>::GetGrad(const double* F, const double *D, double* WD)
+    {
         X_ = this->trafo_->GetCoefficients();
-        cpuBLAS::MatrixMatrixProduct(n_, n_, n_, Fock, Dens, F_.data());
-        cpuBLAS::MatrixMatrixProduct(n_, n_, n_, X_.data(), X_.data(), D_.data(), 1.0, 0.0, "N", "T");
-        cpuBLAS::MatrixMatrixProduct(n_, n_, n_, D_.data(), F_.data(), WDens);
+        cpuBLAS::CopyVectors(F_.size(), F, F_.data());
+
+        cpuBLAS::CopyVectors(D_.size(), D, D_.data());
+        Matrix<double> WDens(F_.shape(), WD, false);
+        if (tmp_grad_.size() == 0)
+            tmp_grad_ = Matrix<double>(D_.shape());
+        
+        cpuBLAS::MatrixMatrixProduct(F_, D_, tmp_grad_);
+        cpuBLAS::MatrixMatrixProduct(n_, n_, n_, X_, X_, D_.data(), 1.0, 0.0, "N", "T");
+        cpuBLAS::MatrixMatrixProduct(D_, tmp_grad_, WDens);
     }
 
     //void DensityPurifierBase<gpu_BLAS>::GetEnergyWeightedDensity(Matrix<double>& Fock, Matrix<double>& Dens, Matrix<double>& WDens)
@@ -19,5 +25,7 @@ namespace Purification
         //gpuBLAS::MatrixMatrixProduct(*cudart, Fock, Dens, tmp);
         //gpuBLAS::MatrixMatrixProduct(*cudart, X_, X_, Dens, 1.0, 0.0, "N", "T");
         //gpuBLAS::MatrixMatrixProduct(*cudart, Dens, tmp, WDens);
-    //}    
+    //}
+    template void DensityPurifier<cpuBLAS::cpu_BLAS>::GetGrad(const double* F, const double *D, double* WD);
+    template void DensityPurifier<gpuBLAS::gpu_BLAS>::GetGrad(const double* F, const double *D, double* WD);
 } // namespace Purification

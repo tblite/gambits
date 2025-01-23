@@ -9,67 +9,104 @@
 #include "ao-mo-transform/base.hpp"
 namespace Purification
 {
-
-    //forward declarations
-    class DMPSchemeBase;
-    class SP2Niklasson;
-    class TRS4Niklasson;
-    class McWeeney;
-
-    
+//#ifdef _CUDA
+        //template<typename U>
+        //using Matrix = TensorFactory<gpuBLAS::gpu_BLAS>::Matrix<U>;
+//#else
+        //template<typename U>
+        //using Matrix = TensorFactory<cpuBLAS::cpu_BLAS>::Matrix<U>;
+//#endif
     class DensityPurifierBase
     {
-    public:
-        Context *ctx;
-        mutable double elnum_ = 0;
-        
+        public:
+            Context *ctx;
+            virtual ~DensityPurifierBase() {};
+            mutable double elnum_ = 0;
+
+            /// @brief print the timings
+            //virtual void printTimings() = 0;
+            /// @brief add an etry to teh timer through the class
+            /// @param str : Label of timer entry
+            virtual void AddEntryTimer(std::string str) = 0;
+            /// @brief Stop last timer entry
+            virtual void StopTimer() = 0;
+            /// @brief Set transformation matrix to class variable
+            /// @param X
+            virtual void SetTransformation(const double *X) = 0;
+
+            /// @brief Set vector containing eigenvalues of the Fockian
+            /// @param oen
+            virtual void SetOrbitalEnergies(const double *oen) = 0;
+
+            virtual void GetDensityAO(const double *Fock, double *Dens, const double ElNum, int32_t* info) = 0;
+            virtual void GetGrad(const double* F, const double *D, double* WD) = 0;
+            virtual void Reset() = 0;
+    };
+
+
+
+    //forward declarations
+    template<typename blas_impl>
+    class DMPSchemeBase;
+    template<typename blas_impl>
+    class SP2Niklasson;
+    template<typename blas_impl>
+    class TRS4Niklasson;
+    template<typename blas_impl>
+    class McWeeney;
+    
+    template <typename blas_impl>
+    class DensityPurifier : public DensityPurifierBase
+    {
+        public:
+            using Run = typename TensorFactory<blas_impl>::RunTime;
+
+            template<typename U>
+            using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
+            template<typename U>
+            using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
     protected:
-        friend class DMPSchmeBase;
-        friend class SP2Niklasson;
-        friend class TRS4Niklasson;
-        friend class McWeeney;
+        friend class DMPSchemeBase<blas_impl>;
+        friend class SP2Niklasson<blas_impl>;
+        friend class TRS4Niklasson<blas_impl>;
+        friend class McWeeney<blas_impl>;
         //only one schmes is used
         std::shared_ptr<Timer> timer_;
-        std::shared_ptr<BLASRuntime> blas_rt_;
-        std::unique_ptr<AOMOTransformer> trafo_;
-        std::shared_ptr<DMPDensityGuess> guess_;
-        std::shared_ptr<PolynomialFactory> poly_;
-        std::unique_ptr<DMPSchemeBase> dmp_;
+        std::shared_ptr<Run> blas_rt_;
+        std::unique_ptr<AOMOTransformer<blas_impl>> trafo_;
+        std::shared_ptr<DMPDensityGuess<blas_impl>> guess_;
+        std::shared_ptr<PolynomialFactory<blas_impl>> poly_;
+        std::unique_ptr<DMPSchemeBase<blas_impl>> dmp_;
         //guess model to be used
-#ifdef _CUDA
-        std::shared_ptr<CudaRuntime> cuda_rt_; 
-#endif
+
         // dimensions
         const size_t n_;
         const size_t n2_;
 
+
         // information for the type of purification method to be used
         // Transformation Matrix
-        Matrix<double> X_;
+        double* X_;
         Matrix<double> F_;
         Matrix<double> D_;
+        Matrix<double> tmp_grad_;    
         // pointer to timer, populated with CPU or GPU timer
-        template<typename blas_impl, typename T>
+        template<typename T>
         void SetScheme(const PurificationMethod PurificationType);
 
-        template<typename blas_impl>
         void SetSchemeMixed(const PurificationMethod PurificationType);
 
     public:
         /// @brief Constructor for base class
         /// @param ndim : dimension = nmo
         /// @param nP : maximal exponent of Density Matrix needed
-        DensityPurifierBase(const size_t ndim, const PurificationMethod, const PurificationRunmode, const PurificationPrecision PurificationPrecision);
+        DensityPurifier(const size_t ndim, const PurificationMethod, const PurificationPrecision PurificationPrecision);
 
         /// @brief destructor of virtual base class
         /// if X has been allocated on the GPU it has to be released before cuda Session is closed.
-        virtual ~DensityPurifierBase();
+        virtual ~DensityPurifier();
 
     public:
-        /// @brief Run configured purification model
-        /// @param elnum : number of eletrons
-        /// @return number of matrix-matrix multiplies used
-        int Purify();
 
         /// @brief Set transformation matrix to class variable
         /// @param X
@@ -78,9 +115,6 @@ namespace Purification
         /// @brief Set vector containing eigenvalues of the Fockian
         /// @param oen
         void SetOrbitalEnergies(const double *oen) ;
-
-        /// @brief print the timings
-        void printTimings();
 
         /// @brief add an etry to teh timer through the class
         /// @param str : Label of timer entry
@@ -93,40 +127,19 @@ namespace Purification
         /// @return Shape object with density matrix dimensions
         Shape getShape();
 
-        void Reset();
-
-        /// pure virtual functions these must be defined in parent classes
-    
-    public:
-        /// @brief Transform Fock Matrix from AO to MO basis on host
-        /// @param F : Fock Matrix object
-        virtual void TransformAO2MO();
-
-        /// @brief Transform Density from MO to AO basis on host
-        /// @param Dens : Density Matrix object
-        virtual void TransformMO2AO(double *Dens);
+        void GetDensityAO(const double *Fock, double *Dens, const double ElNum, int32_t* info) override;
+        
+        void GetGrad(const double* F, const double *D, double* WD) override;
+        
+        void Reset() {trafo_->Reset();}
+    protected:
 
         /// @brief Load Density Matrix guess to member variable
         /// @param Dens : Density Matriox object
         virtual void SetFock(const double *Fock);
-
         /// @brief Load Density Matrix guess to member variable
         /// @param Dens : Density Matriox object
-        virtual void SetDensity();
-
-        /// @brief Get density from memeber variables
-        /// @param Dens : Density Matriox object
-        virtual void GetDensity();
-        
-        /// @brief create initial Density based on a guess  
-        /// @param F Fockian Matrix
-        /// @param Dens Initial guess density
-        virtual void GetInitialDensity();
-
-        virtual void SetElNum(const double elnum) {elnum_ = elnum;};
-
-        ///
-        virtual void GetEnergyWeightedDensity(const double* Fock, double* Dens, double* WDens);
+        virtual void GetDens(double *Dens);
     };
 
 }

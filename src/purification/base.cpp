@@ -6,6 +6,7 @@
 #endif
 #include "ao-mo-transform/pure.hpp"
 #include "ao-mo-transform/incremental.hpp"
+
 namespace Purification
 {   
     
@@ -13,136 +14,141 @@ namespace Purification
     /// @brief Constructor for base class
     /// @param ndim : dimension = nmo
     /// @param nP : maximal exponent of Density Matrix needed
-    DensityPurifierBase::DensityPurifierBase(const size_t ndim, const PurificationMethod Type, const PurificationRunmode Mode, const PurificationPrecision Precision) 
-    : n_{ndim}, n2_{ndim * ndim}, X_(Shape(ndim, ndim)),F_(Shape(ndim, ndim)), D_(Shape(ndim, ndim)) 
+    template<>
+    DensityPurifier<cpuBLAS::cpu_BLAS>::DensityPurifier(const size_t ndim, const PurificationMethod Type, const PurificationPrecision Precision) 
+    : n_{ndim}, n2_{ndim * ndim}, F_(Shape(ndim, ndim)), D_(Shape(ndim, ndim))   
     {
-        switch(Mode)
+
+        timer_ = std::make_shared<CPUTimer>();
+        blas_rt_ = std::make_shared<Run>();
+        trafo_ = std::make_unique<AOMOTransformerPure<cpuBLAS::cpu_BLAS>>(ndim, blas_rt_, timer_);
+        guess_ = std::make_shared<Gershgorin>(ndim, blas_rt_);
+        switch(Precision)
         {
-        case PURIFICATION_RUN_CPU:
-            std::cout << "Run on CPU" << std::endl;
-            timer_ = std::make_shared<CPUTimer>();
-            blas_rt_ = std::make_shared<CPURuntime>();
-            trafo_ = std::make_unique<AOMOTransformerPure<cpuBLAS::cpu_BLAS>>(ndim, blas_rt_,timer_);
-            guess_ = std::make_shared<Gershgorin>(ndim, blas_rt_);
-            switch(Precision)
-            {
-                case PURIFICATION_PRECISION_FP32:
-                    this->SetScheme<float, cpuBLAS::cpu_BLAS>(Type);
-                    break;
-                case PURIFICATION_PRECISION_FP64:
-                    this->SetScheme<double, cpuBLAS::cpu_BLAS>(Type);
-                    break;
-                case PURIFICATION_PRECISION_MIXED:
-                    trafo_.reset(new AOMOTransformerIncremental<cpuBLAS::cpu_BLAS>(ndim, blas_rt_,timer_));
-                    this->SetScheme<double, cpuBLAS::cpu_BLAS>(Type);
-                    break;
-            }
-            break;
-        case PURIFICATION_RUN_GPU:
-#ifdef _CUDA
-            //std::cout << "Run on GPU" << std::endl;
-            timer_ = std::make_shared<CPUTimer>();
-            blas_rt_ = std::make_shared<CudaRuntime>(true);
-            trafo_ = std::make_unique<AOMOTransformerPure<gpuBLAS::gpu_BLAS>>(ndim, blas_rt_,timer_);
-            guess_ = std::make_shared<GershgorinGPU>(ndim, blas_rt_);
-            cuda_rt_ = std::dynamic_pointer_cast<CudaRuntime>(blas_rt_);
-            F_.allocateGPU(*cuda_rt_);
-            D_.allocateGPU(*cuda_rt_);
-            switch(Precision)
-            {
-                case PURIFICATION_PRECISION_FP32:
-                    this->SetScheme<float, gpuBLAS::gpu_BLAS>(Type);
-                    break;
-                case PURIFICATION_PRECISION_FP64:
-                    this->SetScheme<double, gpuBLAS::gpu_BLAS>(Type);
-                    break;
-                case PURIFICATION_PRECISION_MIXED:
-                    trafo_.reset(new AOMOTransformerIncremental<gpuBLAS::gpu_BLAS>(ndim, blas_rt_,timer_));
-                    this->SetSchemeMixed<gpuBLAS::gpu_BLAS>(Type);
-                    break;
-            }
-#else
-            throw std::runtime_error("Compiled wo. GPU capability.");
-#endif
-            break;
-
+            case PURIFICATION_PRECISION_FP32:
+                this->SetScheme<float>(Type);
+                break;
+            case PURIFICATION_PRECISION_FP64:
+                this->SetScheme<double>(Type);
+                break;
+            case PURIFICATION_PRECISION_MIXED:
+                this->SetScheme<double>(Type);
+                break;
         }
+        timer_->pop();
 
-        
+    };
+
+    /// @brief Constructor for base class
+    /// @param ndim : dimension = nmo
+    /// @param nP : maximal exponent of Density Matrix needed
+    template<>
+    DensityPurifier<gpuBLAS::gpu_BLAS>::DensityPurifier(const size_t ndim, const PurificationMethod Type, const PurificationPrecision Precision) 
+    : n_{ndim}, n2_{ndim * ndim}, F_(Shape(ndim, ndim)), D_(Shape(ndim, ndim))  
+    {
+        timer_ = std::make_shared<CPUTimer>();
+        timer_->push("Setup");
+        blas_rt_ = std::make_shared<CudaRuntime>(ndim, 10, true);
+        //blas_rt_->createStream();
+        bool fast_ao_mo = true;
+        if (blas_rt_->device_id() == -1)
+        {
+            fast_ao_mo = false;
+            blas_rt_->check_mem(ndim*ndim* 6*sizeof(double));
+            if (blas_rt_->device_id() == -1)
+            throw std::runtime_error("Not enough GPU memory.");
+        }
+        guess_ = std::make_shared<GershgorinGPU>(ndim, blas_rt_);
+      
+        switch(Precision)
+        {
+            case PURIFICATION_PRECISION_FP32:
+                trafo_ = std::make_unique<AOMOTransformerPure<gpuBLAS::gpu_BLAS>>(ndim, blas_rt_, timer_);
+                this->SetScheme<float>(Type);
+                break;
+            case PURIFICATION_PRECISION_FP64:
+                trafo_ = std::make_unique<AOMOTransformerPure<gpuBLAS::gpu_BLAS>>(ndim, blas_rt_, timer_);
+                this->SetScheme<double>(Type);
+                break;
+            case PURIFICATION_PRECISION_MIXED:
+                trafo_.reset(new AOMOTransformerIncremental<gpuBLAS::gpu_BLAS>(ndim, blas_rt_, timer_, fast_ao_mo));
+                this->SetSchemeMixed(Type);
+                break;
+        }
+        timer_->pop();  
     };
     
-    template<typename T, typename blas_impl>
-    void DensityPurifierBase::SetScheme<T, blas_impl>(const PurificationMethod PurificationType)
+    template<typename blas_impl> template<typename T>
+    void DensityPurifier<blas_impl>::SetScheme<T>(const PurificationMethod PurificationType)
     {
         switch(PurificationType)
         {
             case PURIFICATION_TYPE_SP2:
                 poly_ = std::make_shared<PolynomialFactory2<T,blas_impl>>(n_, blas_rt_, timer_);
                 //uess_.reset(new OrbitalEnergyGuess(blas_rt_));
-                dmp_ = std::make_unique<SP2Niklasson>();
+                dmp_ = std::make_unique<SP2Niklasson<blas_impl>>();
                 break;
             case PURIFICATION_TYPE_SP2_ACC:
                 poly_ = std::make_shared<PolynomialFactory2<T,blas_impl>>(n_, blas_rt_, timer_);
                 //uess_.reset(new OrbitalEnergyGuess(blas_rt_));
-                dmp_ = std::make_unique<SP2NiklassonAccelerated>(guess_, timer_);
+                dmp_ = std::make_unique<SP2NiklassonAccelerated<blas_impl>>(guess_, timer_);
                 break;
             case PURIFICATION_TYPE_TRS4:
                 poly_ = std::make_shared<PolynomialFactory4<T,blas_impl>>(n_, blas_rt_, timer_);
-                dmp_ = std::make_unique<TRS4Niklasson>();
+                dmp_ = std::make_unique<TRS4Niklasson<blas_impl>>();
                 break;
         }
     }
 
     template<typename blas_impl>
-    void DensityPurifierBase::SetSchemeMixed<blas_impl>(const PurificationMethod PurificationType)
+    void DensityPurifier<blas_impl>::SetSchemeMixed(const PurificationMethod PurificationType)
     {
         switch(PurificationType)
         {
             case PURIFICATION_TYPE_SP2:
                 poly_ = std::make_shared<Mixed::PolynomialFactory2<blas_impl>>(n_, blas_rt_, timer_);
-                dmp_ = std::make_unique<SP2Niklasson>();
+                dmp_ = std::make_unique<SP2Niklasson<blas_impl>>();
                 break;
             case PURIFICATION_TYPE_SP2_ACC:
                 poly_ = std::make_shared<Mixed::PolynomialFactory2<blas_impl>>(n_, blas_rt_, timer_);
                 //uess_.reset(new OrbitalEnergyGuess(blas_rt_));
-                dmp_ = std::make_unique<SP2NiklassonAccelerated>(guess_,timer_);
+                dmp_ = std::make_unique<SP2NiklassonAccelerated<blas_impl>>(guess_,timer_);
                 break;
             case PURIFICATION_TYPE_TRS4:
                 poly_ = std::make_shared<Mixed::PolynomialFactory4<blas_impl>>(n_, blas_rt_, timer_);
-                dmp_ = std::make_unique<TRS4Niklasson>();
+                dmp_ = std::make_unique<TRS4Niklasson<blas_impl>>();
                 break;
         }
     }
-    /// @brief Constructor for base class
-    /// @param ndim : dimension = nmo
-    /// @param nP : maximal exponent of Density Matrix needed
-    DensityPurifierBase::~DensityPurifierBase()
+
+    template<>
+    DensityPurifier<cpuBLAS::cpu_BLAS>::~DensityPurifier()
     {
-#ifdef _CUDA
-        if (cuda_rt_)
-        {
-            F_.deallocateGPU(*cuda_rt_);
-            D_.deallocateGPU(*cuda_rt_); 
-        }
-        
-#endif
+        if (this->ctx->prlevel > 0)
+           timer_->print_entries();
+        //timer_->print_entries();
     };
 
-    int DensityPurifierBase::Purify()
+    template<>
+    DensityPurifier<gpuBLAS::gpu_BLAS>::~DensityPurifier()
     {
-        return this->dmp_->Purify(this->ctx, poly_, this->elnum_);
+
+        F_.deallocateGPU(*blas_rt_); 
+        D_.deallocateGPU(*blas_rt_); 
     };
 
     /// @brief Set transformation matrix to class variable
     /// @param X
-    void DensityPurifierBase::SetTransformation(const double *X)
+    template<typename blas_impl>
+    void DensityPurifier<blas_impl>::SetTransformation(const double *X)
     {
-        trafo_->SetTranformationMatrix(X);
+        trafo_->SetTransformationMatrix(X);
     };
 
     /// @brief Set vector containing eigenvalues of the Fockian
     /// @param oen
-    void DensityPurifierBase::SetOrbitalEnergies(const double *oen)
+    template<typename blas_impl>
+    void DensityPurifier<blas_impl>::SetOrbitalEnergies(const double *oen)
     {
         //guess_.reset(new OrbitalEnergyGuess(blas_rt_));
         Vector<double> vec(n_, oen);
@@ -151,86 +157,94 @@ namespace Purification
 
     /// @brief Set vector containing eigenvalues of the Fockian
     /// @param Fock
-    void DensityPurifierBase::SetFock(const double *Fock)
+    template<>
+    void DensityPurifier<cpuBLAS::cpu_BLAS>::SetFock(const double *Fock)
     {
         cpuBLAS::CopyVectors(F_.size(), Fock, F_.data());
-#ifdef _CUDA
-        if (cuda_rt_)
-        {
-            F_.updateGPUvalues(*cuda_rt_);
-        }   
-#endif
     };
 
-    void DensityPurifierBase::GetInitialDensity()
-    {   
-        guess_->GetInitialDensity(F_, D_, this);
-    }
-
-    /// @brief print the timings
-    void DensityPurifierBase::printTimings()
+        /// @brief Set vector containing eigenvalues of the Fockian
+    /// @param Fock
+    template<>
+    void DensityPurifier<gpuBLAS::gpu_BLAS>::SetFock(const double *Fock)
     {
-        timer_->print_entries();
-    }
+        cpuBLAS::CopyVectors(F_.size(), Fock, F_.data());
+        F_.updateGPUvalues(*blas_rt_);
+    };
+
+        /// @brief Set vector containing eigenvalues of the Fockian
+    /// @param Fock
+    template<>
+    void DensityPurifier<cpuBLAS::cpu_BLAS>::GetDens(double *Dens)
+    {
+        cpuBLAS::CopyVectors(D_.size(), D_.data(), Dens);
+    };
+
+    /// @brief Set vector containing eigenvalues of the Fockian
+    /// @param Fock
+    template<>
+    void DensityPurifier<gpuBLAS::gpu_BLAS>::GetDens(double *Dens)
+    {
+        D_.copy2host(*blas_rt_);
+        blas_rt_->synchronize();
+        cpuBLAS::CopyVectors(D_.size(), D_.data(), Dens);
+    };
+
 
     /// @brief add an etry to teh timer through the class
     /// @param str : Label of timer entry
-    void DensityPurifierBase::AddEntryTimer(std::string str)
+    template <typename blas_impl>
+    void DensityPurifier<blas_impl>::AddEntryTimer(std::string str)
     {
         timer_->push(str);
     };
 
-    /// @brief Stop last timer entry
-    void DensityPurifierBase::StopTimer()
+    /// @brief Stop lasttimer entry
+    template <typename blas_impl>
+    void DensityPurifier<blas_impl>::StopTimer()
     {
         timer_->pop();
     };
 
-    /// @brief Return the shape of the Density matrices
-    /// @return Shape object with density matrix dimensions
-    Shape DensityPurifierBase::getShape()
-    {
-        return Shape(n_, n_);
-    };
-    
-    void DensityPurifierBase::SetDensity()
-    {
-        if (cuda_rt_)
-        {
-            D_.copy2host(*cuda_rt_);
-            cuda_rt_->synchronize();
-        }   
-        poly_->SetDensity(D_);
-    };
 
-    void DensityPurifierBase::GetDensity()
+    template<typename blas_impl>
+    void DensityPurifier<blas_impl>::GetDensityAO( const double *Fock, double *Dens, const double ElNum, int32_t * info)
     {
-        poly_->GetDensity(D_);  
-    };
-
-    void DensityPurifierBase::TransformAO2MO()
-    {
+        *info = 0;
+        if (this->ctx->prlevel > 0)
+            printf("Number of electrons: %f \n", ElNum);
+        elnum_ = ElNum;
+        // create Matrix objects based on given pointers for convenience
+        SetFock(Fock); 
+        // Transform Fock matrix to MO basis
         trafo_->TransformAO2MO(F_);
-        if (cuda_rt_)
-        {
-            F_.copy2host(*cuda_rt_);
-            cuda_rt_->synchronize();
-        }   
-    };
+        //Get initial guess Density 
+        guess_->GetInitialDensity(F_, D_, this);
+        // Set Density Guess to method class and potentially transfer to GPU
+        poly_->SetDensity(D_);
+        // Purify the density
+        int nmatmul;
+        nmatmul = this->dmp_->Purify(this->ctx, poly_, this->elnum_);
 
-    void DensityPurifierBase::TransformMO2AO(double *Dens)
-    {
+        // Check if the purifcation converged within the given iterations
+        if ((nmatmul) < this->ctx->maxiter)
+        {
+            if (this->ctx->prlevel > 0)
+                this->ctx->message("| Density matrix purification finished after a total of " + std::to_string(nmatmul) + " matrix multiplies\n");
+        }
+        else
+        {
+            if (this->ctx->prlevel > 0)
+                this->ctx->error("| Density matrix not purified within a total of "+std::to_string(nmatmul)+" matrix multiplies\n");
+        }
+        if ((nmatmul) == this->ctx->maxiter-1)
+        {
+            *info = -42;
+        }
+        // Retrieve Density Matrix from method object
+        poly_->GetDensity(D_);
+        // Transform Density to AO basis
         trafo_->TransformMO2AO(D_);
-        if (cuda_rt_)
-        {
-            D_.copy2host(*cuda_rt_);
-            cuda_rt_->synchronize();
-        }   
-        cpuBLAS::CopyVectors(D_.size(), D_.data(), Dens);
-    };
-
-    void DensityPurifierBase::Reset()
-    {
-        trafo_->Reset();
+        GetDens(Dens);
     }
 }

@@ -8,32 +8,36 @@ namespace gpusolver
     class cuSolverSYGVD : public GPUSolver
     {
         private:
-            
+
+            using MyMatrix = TensorFactory<gpuBLAS::gpu_BLAS>::Matrix<T>;
             //Runtimes
             CudaRuntime cudart_;
             cuSolverRuntime cusolvRT_;
             
+            template<typename U> 
+            using MyVector = TensorFactory<gpuBLAS::gpu_BLAS>::Vector<U>;
+
             //what type of eigenvalue problem do we solve
             cusolverEigType_t itype_ = CUSOLVER_EIG_TYPE_1;     // A*x = (lambda)*B*x
             cusolverEigMode_t jobz_ = CUSOLVER_EIG_MODE_VECTOR; // compute eigenvalues and eigenvectors.
             cublasFillMode_t uplo_ = CUBLAS_FILL_MODE_LOWER;
             
-            int lwork_;
-            Vector<T> work_;
-            Vector<int> info_ = Vector<int>(1, 0);
+            int lwork_ = 0;
+            MyVector<T> work_;
+            MyVector<int> info_;
             const int ndim_;
             //Save Fock Matrix afterwards, coefficients
-            Matrix<T> Fock_;
-            Matrix<T> Overlap_;
-            Matrix<T> oen_;
-            Matrix<T> scratch_;
-            Matrix<T> Dens_;
-            Vector<T> focc_;
+            MyMatrix Fock_;
+            MyMatrix Overlap_;
+            MyMatrix oen_;
+            MyMatrix scratch_;
+            MyMatrix Dens_;
+            MyVector<T> focc_;
 
             void prep_(T* Fock, T* Overlap, T* OEnergies);
             void solve_(T* Fock, T* Overlap, T* OEnergies);
 
-            GPUTimer timer;
+            CPUTimer timer;
 
         public:
             /// @brief [FP64] Solve the general eigenvalue problem, FC = SCe 

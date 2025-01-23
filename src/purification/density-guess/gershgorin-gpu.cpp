@@ -1,7 +1,25 @@
 #include "guesses.hpp"
+#include "../base.hpp"
 #include <algorithm>
 namespace Purification
 {
+
+    /// @brief create initial Density based on a guess  
+    /// @param F Fockian Matrix
+    /// @param Dens Initial guess density
+    void GershgorinGPU::GetInitialDensity(Matrix<double>& F, Matrix<double>& Dens, DensityPurifierBase* base)
+    {
+        base->AddEntryTimer("Guess");  
+        
+        // Estimate Fermi leveland maximal elements in Fock Matrix
+        GetBoundsGershgorin(F);
+        
+        base->StopTimer();
+        // Generate Density Guess
+        base->AddEntryTimer("Guess");
+        GetDensityGuess(F, Dens, base->elnum_);
+        base->StopTimer();
+    };
 
     /// @brief Get an estimate of the Fermi level as well as the maximaal and minimal Fock Matrix entry
     /// @details This estimates the max and min eigenvalues of matrix H using Gershgorin's circle theorem
@@ -17,23 +35,26 @@ namespace Purification
         fmax_ = -9.0e50;
         flevel_ = 0.0e0;
 
-        size_t n = Fock.shape().first;
         Fock.copy2host(*cudart_);
         cudart_->synchronize();
-
-        diag_ = std::move(Fock.get_diagonal());
-
-        Fock.set_diagonal(off_diag_);
+        
+        size_t n = Fock.shape().first;
+        cpuBLAS::GetDiagonal(Fock, diag_);
         flevel_ = diag_.sum();
 
-        cpuBLAS::SymMatrixVectorProduct(Fock, one_v, off_diag_);
-
-        Fock.set_diagonal(diag_);
+        cpuBLAS::CopyVectors(Fock, Fock_tmp);
+        cpuBLAS::ApplyKernel(&fabs, Fock_tmp);
+        Fock_tmp.set_diagonal(off_diag_);
+        
+        cpuBLAS::MatrixVectorProduct(Fock_tmp, one_v, off_diag_);
+        
         cpuBLAS::AddVectors(-1.0, off_diag_, diag_);
         fmin_ = *std::min_element(diag_.begin(), diag_.end());
 
         cpuBLAS::AddVectors(2.0, off_diag_, diag_);
         fmax_ = *std::max_element(diag_.begin(), diag_.end());
+
+        cpuBLAS::ScaleVector(0.0, off_diag_);
 
         double nfloat = (double)n;
         flevel_ /= nfloat; // estimate of chemical potential
@@ -71,12 +92,10 @@ namespace Purification
         {
             Fock(i, i) -= tmp1;
         }
-        Fock.copy2device(*cudart_);
-
         gpuBLAS::CopyVectors(*cudart_, Fock, Dens);
 
-        // this is b2*(tmp1*I  + flevel_*I  -  H), with b1 = b2*tmp1 - with sign inversal;
-        gpuBLAS::ScaleVector(*cudart_, -1.0 * b2, Dens);
+        gpuBLAS::ScaleVector(*cudart_, (-1.0 * b2), Dens);
+        
     }
 
 }

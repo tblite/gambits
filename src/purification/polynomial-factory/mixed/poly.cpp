@@ -11,28 +11,13 @@ namespace Purification
     using namespace gpuBLAS;
     using namespace cpuBLAS;
 
-    template <>
-    PolynomialFactoryMixed<gpu_BLAS>::PolynomialFactoryMixed(const size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer) : 
-    PolynomialFactory{ndim, blas_rt, timer}, 
+    template <typename blas_impl>
+    PolynomialFactoryMixed<blas_impl>::PolynomialFactoryMixed(const size_t ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer) : 
+    PolynomialFactory<blas_impl>{ndim, blas_rt, timer}, 
     P_(Shape(ndim, ndim)),
     P_diag_(ndim)
     {
-        cudart_ = std::dynamic_pointer_cast<Run>(blas_rt);
-        if (cudart_->asyncCopy())
-        {
-            cudart_->createStream();  
-        }
-        P_.allocateGPU(*cudart_);
-        P_diag_.allocateGPU(*cudart_); 
-    };
-
-    template <>
-    PolynomialFactoryMixed<cpu_BLAS>::PolynomialFactoryMixed(const size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer) : 
-    PolynomialFactory{ndim, blas_rt, timer}, 
-    P_(Shape(ndim, ndim)),
-    P_diag_(ndim)
-    {
-        cudart_ = std::dynamic_pointer_cast<Run>(blas_rt);
+        cudart_ = blas_rt;
     };
 
     template <>
@@ -52,14 +37,14 @@ namespace Purification
     double PolynomialFactoryMixed<blas_impl>::GetTraceP()
     {
         traceP_ = 0.0;
-        traceP_ = ComputeTrace(*cudart_, P_diag_);
+        traceP_ = ComputeTrace_(P_diag_);
         return traceP_;
     }
 
     // compute trace of density matrix
     // use GPU kernels to compute trace w/o pulling the entire matrix back to the CPU
-    template <typename blas_impl>
-    double PolynomialFactoryMixed<blas_impl>::ComputeTrace_(const Vector<double> &vec)
+    template <>
+    double PolynomialFactoryMixed<cpu_BLAS>::ComputeTrace_(const Vector<double> &vec)
     {
         double trace = 0.0;
         timer_->push("trace");

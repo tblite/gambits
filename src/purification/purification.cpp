@@ -56,11 +56,18 @@ namespace Purification
             igpu = PurificationMode;
 
         // create pointer based on runmode and precision
-        ptr = new DensityPurifierBase(nmo, PurificationType, igpu, Precision);
+        switch(igpu)
+        {
+            case(PURIFICATION_RUN_CPU):
+                ptr = new DensityPurifier<cpuBLAS::cpu_BLAS>(nmo, PurificationType, Precision);
+                break;
+            case(PURIFICATION_RUN_GPU):
+                ptr = new DensityPurifier<gpuBLAS::gpu_BLAS>(nmo, PurificationType, Precision);
+                break;
+        }
+        
         // Create context object within method object
-        ptr->AddEntryTimer("Create Context.");
         ptr->ctx = new Context(printlevel, maxit, thrPP);
-        ptr->StopTimer();
         // return pointer to method object
         return ptr;
     }
@@ -88,47 +95,7 @@ namespace Purification
     /// @param ElNum : number of electron in system
     void GetDensityAO(DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum, int32_t* info)
     {
-        *info = 0;
-        if (ptr->ctx->prlevel > 0)
-            printf("Number of electrons: %f \n", ElNum);
-        ptr->SetElNum(ElNum);
-        // create Matrix objects based on given pointers for convenience
-        ptr->SetFock(Fock); 
-        // Transform Fock matrix to MO basis
-        ptr->TransformAO2MO();
-
-        //Get initial guess Density 
-        ptr->GetInitialDensity();
-        // Set Density Guess to method class and potentially transfer to GPU
-        ptr->SetDensity();
-
-        // Purify the density
-        int nmatmul;
-        nmatmul = ptr->Purify();
-
-        // Check if the purifcation converged within the given iterations
-        if ((nmatmul) < (ptr->ctx->maxiter))
-        {
-            if (ptr->ctx->prlevel > 0)
-                ptr->ctx->message("| Density matrix purification finished after a total of " + std::to_string(nmatmul) + " matrix multiplies\n");
-        }
-        else
-        {
-            if (ptr->ctx->prlevel > 0)
-                ptr->ctx->error("| Density matrix not purified within a total of "+std::to_string(nmatmul)+" matrix multiplies\n");
-        }
-        if ((nmatmul) == (ptr->ctx->maxiter-1))
-        {
-            *info = 42;
-        }
-
-        // Retrieve Density Matrix from method object
-        ptr->GetDensity();
-        // Transform Density to AO basis
-        ptr->TransformMO2AO(Dens);
-
-        if (ptr->ctx->prlevel > 1)
-            ptr->printTimings();
+        ptr->GetDensityAO(Fock, Dens, ElNum, info);
     }
 
     void Reset(DensityPurifierBase *ptr)
@@ -142,7 +109,7 @@ namespace Purification
 
     void GetEnergyWDensityAO(DensityPurifierBase *ptr, const double* F, double *D, double* WD)
     {
-        ptr->GetEnergyWeightedDensity(F, D, WD);
+        ptr->GetGrad(F, D, WD);
     }
 
     void DeletePointer(DensityPurifierBase *ptr)
@@ -151,123 +118,5 @@ namespace Purification
         delete ptr;
     };
 
-    // cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
-    //  This estimates the max and min eigenvalues of matrix H using
-    //  Gershgorin's circle theorem
-    //  additionally the estimate for the chemical potential is provided
-    //  via mu=tr(H)/N
-    // cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
-    //  \param[in]   n   : dimension
-    //  \param[in]   H   : Fock matrix
-    //  \param[out] cpot : chemical potential
-    //  \param[out] hmax : estimated maximum eigenvalue
-    //  \param[out] hmin : estimated minimum eigenvalue
-    void GetBoundsGershgorin(const size_t n, const double *H, double &cpot, double &hmax, double &hmin)
-    {
-        // set initial values  to something large
-        hmin = 9.0e50;
-        hmax = -9.0e50;
-        cpot = 0.0e0;
-
-        Matrix<double> Fock(Shape(n, n), H);
-
-        Vector<double> diag_ = Fock.get_diagonal();
-        Vector<double> off_diag_(diag_.size(), 0.0);
-        Vector<double> one_v(n, 1.0);
-
-        Fock.set_diagonal(off_diag_);
-        cpot = diag_.sum();
-
-        cpuBLAS::SymMatrixVectorProduct(Fock, one_v, off_diag_);
-
-        Fock.set_diagonal(diag_);
-        cpuBLAS::AddVectors(-1.0, off_diag_, diag_);
-        hmin = *std::min_element(diag_.begin(), diag_.end());
-
-        cpuBLAS::AddVectors(2.0, off_diag_, diag_);
-        hmax = *std::max_element(diag_.begin(), diag_.end());
-
-        double nfloat = (double)n;
-        cpot /= nfloat; // estimate of chemical potential
-    }
-
-    // cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
-    //      initial guess, such that
-    //      FP - PF =0
-    //      The polynomials of ptr, which occur during purification, preserve that
-    //      property of the density matrix, while becoming more pure (or idempotent)
-    //      we use the guess  from 10.1063/1.4943213
-    // cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
-    //  \param[in]   nmo   : ndim
-    //  \param[in]  EFermi : Fermi level
-    //  \param[in]  Fmax   : maximum eigenvalue of F
-    //  \param[in]  Fmin   : minimum eigenvalue of F
-    //  \param[in]  Fock   : Fock matrix
-    //  \param[out] Dens   : density matrix guess
-    void GetDensityGuess(const size_t nmo, const double EFermi, const double Fmax, const double Fmin, const double elnum, const double *Fock, double *Dens)
-    {
-        double nfloat = (double)nmo;
-        // --- get rescaling factors b1 and b2
-        double b1 = elnum / nfloat;
-        double tmp1 = Fmax - EFermi;
-        double tmp2 = EFermi - Fmin;
-        tmp1 = b1 / (tmp1 + 1.0e-12);
-        tmp2 = (1.0 - b1) / (tmp2 + 1.0e-12);
-        double b2 = (tmp1 < tmp2) ? tmp1 : tmp2;
-        b2 += 1.0e-12;
-        // --- inital density matrix  -> renormed, reversed Fock matrix
-        //    P0 = b1 * I + b2 * (mu * I - H )
-        tmp1 = b1 / b2;
-        // copy Fock
-        cpuBLAS::CopyVectors(nmo * nmo, Fock, Dens);
-
-        tmp1 += EFermi;
-        Matrix<double> D(Shape(nmo, nmo), Dens, false);
-        // now add diagonal shift term
-        for (size_t i = 0; i < nmo; i++)
-        {
-            D(i, i) -= tmp1;
-        }
-        // this is b2*(tmp1*I  + EFermi*I  -  H), with b1 = b2*tmp1 - with sign inversal;
-        cpuBLAS::ScaleVector(-1.0 * b2, D);
-    }
-
-    // cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
-    //      initial guess as above, but in the AO basis, such that
-    //      FDS - SDF =0
-    //      requires overlap as input and does Gershgorin estimate internally
-    //      we use the guess  from 10.1063/1.4943213
-    // cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
-    //  \param[in]   nao   : ndim
-    //  \param[in]  Fock   : Fock matrix (nonorthogonal AO basis)
-    //  \param[in]  Ovlp   : Overlap matrix (nonorthogonal AO basis)
-    //  \param[out] Dens   : density matrix guess (nonorthogonal AO basis)
-    void GetDensityGuessAO(const size_t nao, const double elnum, const double *Fock, const double *Ovlp, double *Dens)
-    {
-        double EFermi, Fmax, Fmin;
-        EFermi = Fmax = Fmin = 0.0;
-        GetBoundsGershgorin(nao, Fock, EFermi, Fmax, Fmin);
-        const size_t n2 = nao * nao;
-        double nfloat = (double)nao;
-        // --- get rescaling factors b1 and b2
-        double b1 = elnum / nfloat;
-        double tmp1 = Fmax - EFermi;
-        double tmp2 = EFermi - Fmin;
-        tmp1 = b1 / (tmp1 + 1.0e-12);
-        tmp2 = (1.0 - b1) / (tmp2 + 1.0e-12);
-        double b2 = (tmp1 < tmp2) ? tmp1 : tmp2;
-        b2 += 1.0e-12;
-        // --- inital density matrix  -> renormed, reversed Fock matrix
-        //    P0 = b1 * I + b2 * (mu * I - H )
-        tmp1 = b1 / b2;
-        // copy Fock
-        cpuBLAS::CopyVectors(n2, Fock, 1, Dens, 1);
-        tmp1 += EFermi;
-        tmp1 *= (-1.0);
-        // now add diagonal shift term in nonorthogonal AO basis
-        cpuBLAS::AddVectors(n2, tmp1, Ovlp, 1, Dens, 1);
-        // this is b2*(tmp1*I  + EFermi*I  -  H), with b1 = b2*tmp1 - with sign inversal;
-        cpuBLAS::ScaleVector(n2, -1.0 * b2, Dens, 1);
-    }
 
 } // namespace Purification

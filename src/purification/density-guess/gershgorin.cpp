@@ -36,22 +36,27 @@ namespace Purification
         fmax_ = -9.0e50;
         flevel_ = 0.0e0;
 
-        size_t n = Fock.shape().first;
+         size_t n = Fock.shape().first;
         diag_ = std::move(Fock.get_diagonal());
-
-        Fock.set_diagonal(off_diag_);
         flevel_ = diag_.sum();
-        cpuBLAS::SymMatrixVectorProduct(Fock, one_v, off_diag_);
 
-        Fock.set_diagonal(diag_);
+        cpuBLAS::CopyVectors(Fock, Fock_tmp);
+        cpuBLAS::ApplyKernel(&fabs, Fock_tmp);
+        Fock_tmp.set_diagonal(off_diag_);
+        
+        cpuBLAS::MatrixVectorProduct(Fock_tmp, one_v, off_diag_);
+        
         cpuBLAS::AddVectors(-1.0, off_diag_, diag_);
         fmin_ = *std::min_element(diag_.begin(), diag_.end());
 
         cpuBLAS::AddVectors(2.0, off_diag_, diag_);
         fmax_ = *std::max_element(diag_.begin(), diag_.end());
 
+        cpuBLAS::ScaleVector(0.0, off_diag_);
+
         double nfloat = (double)n;
         flevel_ /= nfloat; // estimate of chemical potential
+ // estimate of chemical potential
     };
 
     /// @brief Generate Density guess based on Gershgorins model
@@ -63,7 +68,7 @@ namespace Purification
     /// @param Dens : Density Matrix object
     void Gershgorin::GetDensityGuess(Matrix<double> &Fock, Matrix<double> &Dens, double elnum)
     {   
-        double nfloat = (double)Dens.shape().first;
+       double nfloat = (double)Dens.shape().first;
         // --- get rescaling factors b1 and b2
         double b1 = elnum / nfloat;
         double tmp1 = fmax_ - flevel_;

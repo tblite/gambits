@@ -2,15 +2,21 @@
 #include "../tcgmblas_wrap.hpp"
 namespace Purification
 {
-
-    class PolynomialFactory
+    template<typename blas_impl>
+    class PolynomialFactory 
     {
+    public:
+        using Run = typename TensorFactory<blas_impl>::RunTime;
+        template<typename U>
+        using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;;
+        template<typename U>
+        using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
     protected:
         std::shared_ptr<Timer> timer_;
         size_t ndim_ = 0;
 
     public:
-        PolynomialFactory(const size_t ndim, std::shared_ptr<BLASRuntime> &blas_rt, std::shared_ptr<Timer> &timer);
+        PolynomialFactory(const size_t ndim, std::shared_ptr<Run> &blas_rt, std::shared_ptr<Timer> &timer);
         virtual ~PolynomialFactory();
 
     public:

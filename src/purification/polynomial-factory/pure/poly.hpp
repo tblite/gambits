@@ -4,20 +4,26 @@ namespace Purification
 {
 
     template <typename T, typename blas_impl>
-    class PolynomialFactoryPure : public PolynomialFactory
+    class PolynomialFactoryPure : public PolynomialFactory<blas_impl>
     {
+    public:
+        using Run = typename TensorFactory<blas_impl>::RunTime;
+        template <typename U>
+        using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
+        template <typename U>
+        using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
 
     protected:
-        using Run = typename std::conditional<std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value, CPURuntime, CudaRuntime>::type;
-
+        using PolynomialFactory<blas_impl>::timer_;
         Matrix<T> P_;
 
         std::shared_ptr<Run> cudart_;
-
+        Vector<T> grid_v;
+        Vector<T> grid_m;
         double traceP_ = 0;
 
     public:
-        PolynomialFactoryPure(const size_t ndim, std::shared_ptr<BLASRuntime> &blas_rt, std::shared_ptr<Timer> &timer);
+        PolynomialFactoryPure(const size_t ndim, std::shared_ptr<Run> &blas_rt, std::shared_ptr<Timer> &timer);
         virtual ~PolynomialFactoryPure();
 
     public:
@@ -35,7 +41,6 @@ namespace Purification
         /// \details update as: P=P*P, performs no matrix multiply (uses stored matrices)
         /////////////////////////////////////////////////
         virtual double LowerOccup2(double) = 0;
-
 
         void SetDensity(Matrix<double> &D) override;
 
@@ -70,18 +75,29 @@ namespace Purification
     class PolynomialFactory2 : public PolynomialFactoryPure<T, blas_impl>
     {
 
+        using Run = typename TensorFactory<blas_impl>::RunTime;
+        template <typename U>
+        using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
+        template <typename U>
+        using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
+
+       
+
     public:
-        PolynomialFactory2(const size_t ndim, std::shared_ptr<BLASRuntime> &blas_rt, std::shared_ptr<Timer> &timer);
+        PolynomialFactory2(const size_t ndim, std::shared_ptr<Run> &blas_rt, std::shared_ptr<Timer> &timer);
         virtual ~PolynomialFactory2();
         // bools to keep track of if Density multiply is up to date or not
-        
 
-    protected:
+    protected: 
+        using PolynomialFactoryPure<T, blas_impl>::ComputeTrace_;
         Matrix<T> P2_;
         Matrix<T> tmp_;
+        Vector<T> unit_;
+        Vector<T> diag_;
         bool IsPP_ = false;
         // trace of various Matrices
         double tracePP_ = 0;
+
     public:
         /////////////////////////////////////////////////
         /// \fn double GetPP();
@@ -110,94 +126,106 @@ namespace Purification
 
         virtual double TraceP_PP() override;
 
+        double Frobenius_(const Matrix<T> &P_PP);
     };
 
-     template <typename T, typename blas_impl>
-     class PolynomialFactory3 : public PolynomialFactory2<T, blas_impl>
+    template <typename T, typename blas_impl>
+    class PolynomialFactory3 : public PolynomialFactory2<T, blas_impl>
     {
-     using BLAS = blas_impl;
+        using BLAS = blas_impl;
+        using Run = typename TensorFactory<blas_impl>::RunTime;
+        template <typename U>
+        using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
+        template <typename U>
+        using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
 
-     public:
-     PolynomialFactory3(const size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer);
-     virtual ~PolynomialFactory3(){};
-    // bools to keep track of if Density multiply is up to date or not
-     bool IsP3_ = false;
-    // trace of various Matrices
-     double traceP3_ = 0;
+        
+    public:
+        PolynomialFactory3(const size_t ndim, std::shared_ptr<Run> &blas_rt, std::shared_ptr<Timer> &timer);
+        virtual ~PolynomialFactory3() {};
+        // bools to keep track of if Density multiply is up to date or not
+        bool IsP3_ = false;
+        // trace of various Matrices
+        double traceP3_ = 0;
 
-     protected:
-     Matrix<T> P3_;
+    protected:
+        using PolynomialFactoryPure<T, blas_impl>::ComputeTrace_;
+        Matrix<T> P3_;
 
-     protected:
+    protected:
+        /////////////////////////////////////////////////
+        /// \fn double GetPP();
+        /// \brief compute P*P and return trace
+        /////////////////////////////////////////////////
+        double GetP3(); // compute P*P     (+trace)
 
-    /////////////////////////////////////////////////
-    /// \fn double GetPP();
-    /// \brief compute P*P and return trace
-    /////////////////////////////////////////////////
-     double GetP3(); // compute P*P     (+trace)
+    public:
+        /////////////////////////////////////////////////
+        /// \fn MwWeeneyUpdate()
+        /// \brief updates P and returns new traceP
+        /// \details update as: 3P^2 - 2P^3
+        /////////////////////////////////////////////////
+        virtual double McWeeneyUpdate(const double) override;
 
-     public:
-    /////////////////////////////////////////////////
-    /// \fn MwWeeneyUpdate()
-    /// \brief updates P and returns new traceP
-    /// \details update as: 3P^2 - 2P^3
-    /////////////////////////////////////////////////
-     virtual double McWeeneyUpdate(const double) override;
-
-     virtual void Reset() override;
+        virtual void Reset() override;
     };
 
-     template <typename T, typename blas_impl>
-     class PolynomialFactory4 : public PolynomialFactory3<T, blas_impl>
+    template <typename T, typename blas_impl>
+    class PolynomialFactory4 : public PolynomialFactory3<T, blas_impl>
     {
-     using BLAS = blas_impl;
+        using BLAS = blas_impl;
+        using Run = typename TensorFactory<blas_impl>::RunTime;
+        template <typename U>
+        using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
+        template <typename U>
+        using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
 
-     public:
-     PolynomialFactory4(const size_t ndim, std::shared_ptr<BLASRuntime>& blas_rt, std::shared_ptr<Timer>& timer);
-     virtual ~PolynomialFactory4(){};
-    // bools to keep track of if Density multiply is up to date or not
-     bool IsP4_ = false, IsGamma_ = false;
-    // trace of various Matrices
-     double traceP4_ = 0, traceF_ = 0, traceG_ = 0, gamma_ = 0;
+       
+    public:
+        PolynomialFactory4(const size_t ndim, std::shared_ptr<Run> &blas_rt, std::shared_ptr<Timer> &timer);
+        virtual ~PolynomialFactory4() {};
+        // bools to keep track of if Density multiply is up to date or not
+        bool IsP4_ = false, IsGamma_ = false;
+        // trace of various Matrices
+        double traceP4_ = 0, traceF_ = 0, traceG_ = 0, gamma_ = 0;
 
-     protected:
-     Matrix<T> P4_;
+    protected:
+        using PolynomialFactoryPure<T, blas_impl>::ComputeTrace_;
+        Matrix<T> P4_;
 
-     protected:
+    protected:
+        /////////////////////////////////////////////////
+        /// \fn double GetPP();
+        /// \brief compute P*P and return trace
+        /////////////////////////////////////////////////
+        double GetP4(); // compute P*P     (+trace)
 
-    /////////////////////////////////////////////////
-    /// \fn double GetPP();
-    /// \brief compute P*P and return trace
-    /////////////////////////////////////////////////
-     double GetP4(); // compute P*P     (+trace)
+    public:
+        // update routines (return the trace)
+        /////////////////////////////////////////////////
+        /// \fn RaiseOccup2()
+        /// \brief updates P (raising occupation) and returns new traceP
+        /// \details update as: P=2P-P*P, performs no matrix multiply (uses stored matrices)
+        /////////////////////////////////////////////////
+        virtual double RaiseOccup2(double alpha = 1) override;
 
-     public:
-    // update routines (return the trace)
-    /////////////////////////////////////////////////
-    /// \fn RaiseOccup2()
-    /// \brief updates P (raising occupation) and returns new traceP
-    /// \details update as: P=2P-P*P, performs no matrix multiply (uses stored matrices)
-    /////////////////////////////////////////////////
-     virtual double RaiseOccup2(double alpha = 1) override;
+        /////////////////////////////////////////////////
+        /// \fn LowerOccup2()
+        /// \brief updates P (lowering occupation) and returns new traceP
+        /// \details update as: P=P*P, performs no matrix multiply (uses stored matrices)
+        /////////////////////////////////////////////////
+        virtual double LowerOccup2(double alpha = 1) override;
 
-    /////////////////////////////////////////////////
-    /// \fn LowerOccup2()
-    /// \brief updates P (lowering occupation) and returns new traceP
-    /// \details update as: P=P*P, performs no matrix multiply (uses stored matrices)
-    /////////////////////////////////////////////////
-     virtual double LowerOccup2(double alpha = 1) override;
+        /////////////////////////////////////////////////
+        /// \fn MixedStepTRS4()
+        /// \brief updates P (exactly setting occupation) and returns new traceP
+        /// \details update as: P=F+gamma*G, performs no matrix multiply (uses stored matrices)
+        /////////////////////////////////////////////////
+        virtual double MixedStepTRS4(const double) override;
 
-    /////////////////////////////////////////////////
-    /// \fn MixedStepTRS4()
-    /// \brief updates P (exactly setting occupation) and returns new traceP
-    /// \details update as: P=F+gamma*G, performs no matrix multiply (uses stored matrices)
-    /////////////////////////////////////////////////
-     virtual double MixedStepTRS4(const double) override;
+        virtual double GetGamma(const double) override;
 
-     virtual double GetGamma(const double) override;
-
-     virtual void Reset() override;
-
+        virtual void Reset() override;
     };
 
 } // namespace Purification

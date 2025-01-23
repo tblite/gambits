@@ -2,15 +2,20 @@
 
 namespace Purification
 {
-    PolynomialFactory::PolynomialFactory(const size_t ndim, std::shared_ptr<BLASRuntime> &blas_rt, std::shared_ptr<Timer> &timer)
+    template<typename blas_impl>
+    PolynomialFactory<blas_impl>::PolynomialFactory(const size_t ndim, std::shared_ptr<Run> &blas_rt, std::shared_ptr<Timer> &timer)
         {
             timer_ = timer;
             ndim_ = ndim;
         };
-    
-    PolynomialFactory::~PolynomialFactory()
+    template<typename blas_impl>
+    PolynomialFactory<blas_impl>::~PolynomialFactory()
     {
 
     };
 
+    template class PolynomialFactory<cpuBLAS::cpu_BLAS>;
+#ifdef _CUDA
+    template class PolynomialFactory<gpuBLAS::gpu_BLAS>;
+#endif
 } // namespace Purification

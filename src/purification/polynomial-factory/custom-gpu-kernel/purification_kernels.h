@@ -49,9 +49,9 @@ namespace Purification
     void UpdateDiagonalGPU(const CudaRuntime& cudart, const unsigned long long n,float *d_matrix);
 
 
-    void SetMatrixMixed(CudaRuntime& cudart, Matrix<double>& FP64_matrix, Vector<double>& diag, Matrix<float>& off_diag);
+    void SetMatrixMixed(CudaRuntime& cudart, gpu::Matrix_<double>& FP64_matrix, gpu::Vector_<double>& diag, gpu::Matrix_<float>& off_diag);
 
-    void GetMatrixMixed(CudaRuntime& cudart, Vector<double>& diag, Matrix<float>& off_diag, Matrix<double>& FP64_matrix);
+    void GetMatrixMixed(CudaRuntime& cudart, gpu::Vector_<double>& diag, gpu::Matrix_<float>& off_diag, gpu::Matrix_<double>& FP64_matrix);
   
     // cast a SP vector to a DP vector  
     void Fp32toFp64CastGPU(const unsigned long long ndim,const float *MatSP, double *MatDP);
