@@ -12,7 +12,7 @@ namespace Purification
     template<typename blas_impl>
     int McWeeney<blas_impl>::Purify(Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum)
     {
-        iter_ += 1;
+        this->iter_ += 1;
         double traceP = poly->GetTraceP();
 
         double errIdemp = 1.e10; // initialize to something large

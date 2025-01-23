@@ -55,7 +55,7 @@ namespace Purification
         
         // gemm on GPU introduces noise and causes symmetry breaking - use symm for now (we could also symmetrize)
         SymMatrixMatrixProduct(*(this->cudart_), this->cudart_->left, 1.0, this->P2_, this->P2_, 0.0, P4_);
-        UpdateDiagonal(P4_);
+        this->UpdateDiagonal(P4_);
         this->traceP4_ = ComputeTrace_(P4_);
     
 

@@ -13,7 +13,7 @@ namespace Purification
         public:
             using Run = typename TensorFactory<blas_impl>::RunTime;
             template<typename U>
-            using Matrix = typename TensorFactory<blas_impl>::Matrix<U>;
+            using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;;
             AOMOTransformer(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer);
             virtual ~AOMOTransformer();
             virtual void TransformAO2MO(Matrix<double>&) = 0;

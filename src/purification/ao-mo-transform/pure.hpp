@@ -10,11 +10,11 @@ namespace Purification
         protected:
             using Run = typename AOMOTransformer<blas_impl>::Run;
             template<typename U>
-            using Matrix = typename AOMOTransformer<blas_impl>::Matrix<U>;
+            using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;;
             template<typename U>
-            using LowTriMatrix = typename TensorFactory<blas_impl>::LowTriMatrix<U>;
+            using LowTriMatrix = typename TensorFactory<blas_impl>::template LowTriMatrix<U>;
             template<typename U>
-            using Vector = typename TensorFactory<blas_impl>::Vector<U>;
+            using Vector = typename TensorFactory<blas_impl>::template Vector<U>;;
             std::shared_ptr<Run> blas_rt_;
             
             Matrix<double> X_ = Matrix<double>(Shape(this->ndim_, this->ndim_));

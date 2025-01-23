@@ -8,9 +8,9 @@ namespace Purification
     {
         protected:
             bool first_iter = true;
-            using Run = typename AOMOTransformer<blas_impl>::Run;
+            using Run = typename AOMOTransformerPure<blas_impl>::Run;
             template<typename U>
-            using Matrix = typename AOMOTransformer<blas_impl>::Matrix<U>;
+            using Matrix = typename AOMOTransformerPure<blas_impl>::template Matrix<U>;
             using AOMOTransformerPure<blas_impl>::blas_rt_;
 
             Matrix<double> F_ini, F_ini_transform, D_ini, D_ini_transform;

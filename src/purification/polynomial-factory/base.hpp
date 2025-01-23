@@ -3,14 +3,14 @@
 namespace Purification
 {
     template<typename blas_impl>
-    class PolynomialFactory
+    class PolynomialFactory 
     {
     public:
         using Run = typename TensorFactory<blas_impl>::RunTime;
         template<typename U>
-        using Matrix = typename TensorFactory<blas_impl>::Matrix<U>;
+        using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;;
         template<typename U>
-        using Vector = typename TensorFactory<blas_impl>::Vector<U>;
+        using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
     protected:
         std::shared_ptr<Timer> timer_;
         size_t ndim_ = 0;

@@ -11,9 +11,9 @@ namespace Purification
         protected:
             using Run = typename TensorFactory<blas_impl>::RunTime;
             template <typename U>
-            using Matrix = typename TensorFactory<blas_impl>::Matrix<U>;
+            using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
             template <typename U>
-            using Vector = typename TensorFactory<blas_impl>::Vector<U>;
+            using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
             using PolynomialFactory<blas_impl>::timer_;
             Matrix<float> P_;
             Vector<double> P_diag_;
@@ -79,9 +79,11 @@ namespace Purification
         {
             using Run = typename TensorFactory<blas_impl>::RunTime;
             template <typename U>
-            using Matrix = typename TensorFactory<blas_impl>::Matrix<U>;
+            using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
             template <typename U>
-            using Vector = typename TensorFactory<blas_impl>::Vector<U>;
+            using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
+
+            
         public:
             PolynomialFactory2(const size_t ndim, std::shared_ptr<Run> &blas_rt, std::shared_ptr<Timer> &timer);
             virtual ~PolynomialFactory2();
@@ -98,7 +100,7 @@ namespace Purification
             bool IsPP_ = false;
             // trace of various Matrices
             double tracePP_ = 0;
-
+            using PolynomialFactoryMixed<blas_impl>::ComputeTrace_;
         public:
             /////////////////////////////////////////////////
             /// \fn double GetPP();
@@ -136,10 +138,11 @@ namespace Purification
         {
             using Run = typename TensorFactory<blas_impl>::RunTime;
             template <typename U>
-            using Matrix = typename TensorFactory<blas_impl>::Matrix<U>;
+            using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
             template <typename U>
-            using Vector = typename TensorFactory<blas_impl>::Vector<U>;
+            using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
 
+            
         public:
             PolynomialFactory3(const size_t ndim, std::shared_ptr<Run> &blas_rt, std::shared_ptr<Timer> &timer);
             virtual ~PolynomialFactory3() {};
@@ -154,6 +157,7 @@ namespace Purification
             
 
         protected:
+            using PolynomialFactoryMixed<blas_impl>::ComputeTrace_;
             /////////////////////////////////////////////////
             /// \fn double GetPP();
             /// \brief compute P*P and return trace
@@ -177,9 +181,10 @@ namespace Purification
             using BLAS = blas_impl;
             using Run = typename TensorFactory<blas_impl>::RunTime;
             template <typename U>
-            using Matrix = typename TensorFactory<blas_impl>::Matrix<U>;
+            using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
             template <typename U>
-            using Vector = typename TensorFactory<blas_impl>::Vector<U>;
+            using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
+            
         public:
             PolynomialFactory4(const size_t ndim, std::shared_ptr<Run> &blas_rt, std::shared_ptr<Timer> &timer);
             virtual ~PolynomialFactory4() {};
@@ -194,6 +199,7 @@ namespace Purification
             Vector<double> P4_diag_;
 
         protected:
+            using PolynomialFactoryMixed<blas_impl>::ComputeTrace_;
             /////////////////////////////////////////////////
             /// \fn double GetPP();
             /// \brief compute P*P and return trace

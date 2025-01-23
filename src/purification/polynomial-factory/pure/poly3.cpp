@@ -31,7 +31,7 @@ namespace Purification
         this->timer_->push("P^3 calculation.");
 
         SymMatrixMatrixProduct(*(this->cudart_), this->cudart_->left, 1.0, this->P_, this->P2_, 0.0, P3_);
-        UpdateDiagonal(P3_);
+        this->UpdateDiagonal(P3_);
         traceP3_ = ComputeTrace_(P3_);
 
         // get timing

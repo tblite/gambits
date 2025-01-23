@@ -30,12 +30,6 @@ namespace BLASwrap
     template<typename T>
     using GPUAll = CudaDeviceAllocator<T>;
 
-    //template<typename T>
-    //using Vector = typename gpu::Vector<T,CPUAll<T>,GPUAll<T>>;
-    //template<typename T>
-    //using Matrix = typename gpu::Matrix<T,CPUAll<T>,GPUAll<T>>;
-    //template<typename T>
-    //using LowTriMatrix = typename gpu::LowTriMatrix<T,CPUAll<T>,GPUAll<T>>;
 
     template<typename blas_impl>
     class TensorFactory

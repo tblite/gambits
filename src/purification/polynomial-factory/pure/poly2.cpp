@@ -36,7 +36,7 @@ namespace Purification
         SymMatrixMatrixProduct(*(this->cudart_), this->cudart_->left, 1.0, this->P_, this->P_, 0.0, P2_);
         this->timer_->pop();
         this->timer_->push("Update");
-        UpdateDiagonal(P2_);
+        this->UpdateDiagonal(P2_);
         this->timer_->pop();
         this->timer_->push("Trace");
         tracePP_ = ComputeTrace_(P2_);
@@ -145,7 +145,7 @@ namespace Purification
     template<typename T, typename blas_impl>
     double PolynomialFactory2<T, blas_impl>::TraceP_PP()
     {   
-        return static_cast<double>(ComputeTrace_(tmp_));
+        return static_cast<double>(this->ComputeTrace_(tmp_));
     }    
 
     template<>

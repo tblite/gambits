@@ -22,11 +22,11 @@ namespace Mixers
     {
     private:
         template<typename U>
-        using Vector = typename TensorFactory<blas_impl>::Vector<U>;
+        using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
         template<typename U>
-        using Matrix = typename TensorFactory<blas_impl>::Matrix<U>;   
+        using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;   
         template<typename U>
-        using LowTriMatrix = typename TensorFactory<blas_impl>::LowTriMatrix<U>;        
+        using LowTriMatrix = typename TensorFactory<blas_impl>::template LowTriMatrix<U>;        
    
     public:
         DIIS(const int ndim, const int memory, const double alpha, const int nao);

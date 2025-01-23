@@ -23,7 +23,7 @@ namespace Mixers
         using Run = typename TensorFactory<blas_impl>::RunTime;
         using Timer_ = typename TensorFactory<blas_impl>::Timer;
         template<typename U>
-        using Vector = typename TensorFactory<blas_impl>::Vector<U>;
+        using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
         
     public:
         MixerBase(const int ndim, const int memory, const double alpha, const int nao);

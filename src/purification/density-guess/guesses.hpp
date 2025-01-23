@@ -14,9 +14,9 @@ namespace Purification
         public:
             using Run = typename TensorFactory<blas_impl>::RunTime;
             template<typename U>
-            using Matrix = typename TensorFactory<blas_impl>::Matrix<U>;
+            using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
             template<typename U>
-            using Vector = typename TensorFactory<blas_impl>::Vector<U>;
+            using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
         protected:
             double elnum_ = 0.0;
             double flevel_ = 0.0;
