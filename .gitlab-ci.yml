@@ -51,20 +51,8 @@ build-ubuntu20.4-intel-2023.2.0:
   tags:
     - shell
   script:
-    - mkdir -p containers
+    - mkdir -p containers 
     - if [ ! -e "containers/20.4-intel-2023.2.0.sif" ] ; then apptainer build containers/20.4-intel-2023.2.0.sif apptainer_recipe/20.4-intel-2023.2.0.def ; fi
-
-build-ubuntu20.4-intel-2023.2.0-sand:
-  stage: build-container
-  cache:
-    key: "intel-sand-$CI_COMMIT_REF_SLUG"
-    paths:
-      - containers/
-  tags:
-    - shell
-  script:
-    - mkdir -p containers
-    - if [ ! -e "containers/20.4-intel-2023.2.0-sand.sif" ] ; then apptainer build --sandbox --fakeroot containers/20.4-intel-2023.2.0-sand.sif apptainer_recipe/20.4-intel-2023.2.0.def ; fi
 
 build-ubuntu20.4-cuda-11-8-gcc-9:
   stage: build-container
@@ -136,22 +124,20 @@ ubuntu-20.4-intel-2023.2.0-mkl:       # This job runs in the build stage, which 
 ubuntu-20.4-intel-2023.2.0-openblas:       # This job runs in the build stage, which runs first.
   stage: build
   cache:
-    key: "intel-sand-$CI_COMMIT_REF_SLUG"
+    key: "intel-$CI_COMMIT_REF_SLUG"
     paths:
       - containers/
   dependencies:
     - build-ubuntu20.4-intel-2023.2.0
   variables:
-    CONTAINER_NAME: "containers/20.4-intel-2023.2.0-sand.sif"
-    APPTAINER_EXEC_ARGS: "--writable-tmpfs --fakeroot"
-    APPTAINER_BUILD_ARGS: "--sandbox" 
+    CONTAINER_NAME: "containers/20.4-intel-2023.2.0.sif"
+    APPTAINER_EXEC_ARGS: ""
   tags:
     - cpu
   script:
     - !reference [.cpu_prep, script]
-    - apt install -y libopenblas-dev liblapack-dev --no-install-recommends
     - export CC=icc CXX=icpc
-    - meson setup _build --buildtype=debug -Dlapack=mkl -Dgpu=false
+    - meson setup _build --buildtype=debug -Dlapack=openblas -Dgpu=false
     - !reference [.meson_compile, script]
     - meson test
 
