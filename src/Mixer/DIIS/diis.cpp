@@ -72,7 +72,6 @@ namespace Mixers
     {
 
         const int itn = iter - 1;
-        const int it1 = (itn - simcount_ - 1) % memory_;
 
         // Check if the error vectors are too similar which could lead to convergence issues
         if (iter > 2)
@@ -96,12 +95,13 @@ namespace Mixers
 
         if (dependency_ == true)
         {
-            Q_[dependency_place_] = this->q_;
-            E_[dependency_place_] = Error_;
+            it1_ = dependency_place_;
+            Q_[it1_] = this->q_;
+            E_[it1_] = Error_;
 
             // Construct B matrix
             this->timer_->push("Construct B matrix");
-            B_(dependency_place_ + 1, 0) = -1.0;
+            B_(it1_ + 1, 0) = -1.0;
 #pragma omp parallel for
             for (int i = 2; i < dim_; i++)
             {
@@ -114,17 +114,18 @@ namespace Mixers
         }
         else
         {
-            Q_[it1] = this->q_;
-            E_[it1] = Error_;
+            it1_ = (itn - simcount_ - 1) % memory_;
+            Q_[it1_] = this->q_;
+            E_[it1_] = Error_;
 
             // Construct B matrix
             this->timer_->push("Construct B matrix");
-            B_(it1 + 1, 0) = -1.0;
+            B_(it1_ + 1, 0) = -1.0;
 
 #pragma omp parallel for
             for (int j = 1; j < dim_; j++)
             {
-                B_(it1 + 1, j) = cpu::FrobeniusInnerProduct(E_[it1], E_[j - 1]); // Doesn't exist for GPU yet
+                B_(it1_ + 1, j) = cpu::FrobeniusInnerProduct(E_[it1_], E_[j - 1]); // Doesn't exist for GPU yet
             }
             this->timer_->pop(); // Construct B matrix
         }
@@ -191,8 +192,8 @@ namespace Mixers
         }
 
         int index;
-        index = IndexMaxFromVector(E_[(iter - 2) % memory_]);
-        return E_[(iter - 2) % memory_].data()[index];
+        index = IndexMaxFromVector(E_[it1_]);
+        return E_[it1_].data()[index];
     }
 
     template <typename T, typename blas_impl, typename io_prec>
