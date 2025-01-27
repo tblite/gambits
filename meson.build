@@ -1,5 +1,5 @@
 project(
-  'tc-purification',
+  'gambits',
   'c',
   'cpp', 
   version: '0.1.0',
@@ -27,7 +27,7 @@ subdir('src')
 
 
 # Library target
-tc_purification_lib = library(
+gambits_lib = library(
   meson.project_name(),
   sources: srcs,
   #version: meson.project_version(),
@@ -36,8 +36,8 @@ tc_purification_lib = library(
   install: install,
   link_language: 'cpp',
 )
-tc_purification_dep = declare_dependency(
-  link_with: tc_purification_lib,
+gambits_dep = declare_dependency(
+  link_with: gambits_lib,
   include_directories: inc_dirs,
   dependencies: lib_deps,
   variables: {'includedir': meson.current_source_dir() / 'include'},  
