@@ -48,6 +48,7 @@ namespace Mixers
         int dim_;
         int simcount_ = 0;
         int dependency_place_;
+        int it1_;
 
         bool first_ = true;
         bool dependency_ = false;
