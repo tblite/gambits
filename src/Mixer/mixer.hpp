@@ -12,7 +12,7 @@
 
 #ifndef MIXER_H
 #define MIXER_H
-#include "tcgmblas_wrap.hpp"
+#include "lahva_wrap.hpp"
 #pragma warning(disable:654)
 namespace Mixers
 {

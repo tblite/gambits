@@ -1,7 +1,7 @@
 #ifndef GPUSOLVER_SYGVD_HPP_
 #define GPUSOLVER_SYGVD_HPP_
 #include "../base.hpp"
-#include "tcgmblas_wrap.hpp"
+#include "lahva_wrap.hpp"
 namespace gpusolver
 {   
     template<typename T>

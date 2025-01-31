@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../utils/tcgmblas_wrap.hpp"
+#include "../../utils/lahva_wrap.hpp"
 
 namespace gpusolver
 {

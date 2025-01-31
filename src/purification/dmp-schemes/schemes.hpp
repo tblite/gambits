@@ -1,5 +1,5 @@
 #pragma once
-#include "../tcgmblas_wrap.hpp"
+#include "../lahva_wrap.hpp"
 #include "../context/context.hpp"
 #include "../polynomial-factory/base.hpp"
 #include "../density-guess/guesses.hpp"

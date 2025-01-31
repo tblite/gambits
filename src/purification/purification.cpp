@@ -10,7 +10,7 @@
  */
 
 #include "purification.h"
-#include "tcgmblas_wrap.hpp"
+#include "lahva_wrap.hpp"
 #include "base.hpp"
 
 #include <stdio.h>

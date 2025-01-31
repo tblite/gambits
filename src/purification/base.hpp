@@ -2,7 +2,7 @@
 #define TC_PURIFICATION_BASECLASS_HPP
 
 #include "purification.h"
-#include "tcgmblas_wrap.hpp"
+#include "lahva_wrap.hpp"
 #include "context/context.hpp"
 #include "density-guess/guesses.hpp"
 #include "polynomial-factory/base.hpp"
