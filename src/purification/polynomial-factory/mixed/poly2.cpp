@@ -68,7 +68,7 @@ namespace Purification
             AddVectors(*(this->cudart_), -1.0, P2_, this->P_);
         }
         
-        this->UpdateDiagonal(this->P_diag_, this->P_);
+        //this->UpdateDiagonal(this->P_diag_, this->P_);
 
         // get timing
         this->timer_->pop();
@@ -112,7 +112,7 @@ namespace Purification
             CopyVectors(*(this->cudart_) ,P2_, this->P_);
         }
 
-        this->UpdateDiagonal(this->P_diag_, this->P_);
+        //this->UpdateDiagonal(this->P_diag_, this->P_);
        
         // save a multiply in next step, get for next iteration P*P from higher order poynomials
         
