@@ -1,9 +1,10 @@
 #include "guesses.hpp"
 #include "../base.hpp"
+#include "../polynomial-factory/custom-gpu-kernel/purification_kernels.h"
 #include <algorithm>
 namespace Purification
 {
-
+    using namespace gpuBLAS;
     /// @brief create initial Density based on a guess  
     /// @param F Fockian Matrix
     /// @param Dens Initial guess density
@@ -35,26 +36,26 @@ namespace Purification
         fmax_ = -9.0e50;
         flevel_ = 0.0e0;
 
-        Fock.copy2host(*cudart_);
-        cudart_->synchronize();
         
         size_t n = Fock.shape().first;
-        cpuBLAS::GetDiagonal(Fock, diag_);
-        flevel_ = diag_.sum();
+        GetDiagonal(*(cudart_), Fock, diag_);
 
-        cpuBLAS::CopyVectors(Fock, Fock_tmp);
-        cpuBLAS::ApplyKernel(&fabs, Fock_tmp);
-        Fock_tmp.set_diagonal(off_diag_);
+        flevel_ = Sum(*cudart_, diag_);
+ 
+        CopyVectors(*(cudart_), Fock, Fock_tmp);
         
-        cpuBLAS::MatrixVectorProduct(Fock_tmp, one_v, off_diag_);
+        ApplyKernel<double, fabs_gpu<double>>(*(cudart_), Fock_tmp);
+        SetDiagonal(*(cudart_), off_diag_, Fock_tmp);
         
-        cpuBLAS::AddVectors(-1.0, off_diag_, diag_);
-        fmin_ = *std::min_element(diag_.begin(), diag_.end());
+        MatrixVectorProduct(*(cudart_), Fock_tmp, one_v, off_diag_);
 
-        cpuBLAS::AddVectors(2.0, off_diag_, diag_);
-        fmax_ = *std::max_element(diag_.begin(), diag_.end());
+        AddVectors(*(cudart_), -1.0, off_diag_, diag_);
+        fmin_ = MinElement(*(cudart_), diag_);
 
-        cpuBLAS::ScaleVector(0.0, off_diag_);
+        AddVectors(*(cudart_), 2.0, off_diag_, diag_);
+        fmax_ = MaxElement(*(cudart_), diag_);
+
+        ScaleVector((*blas_rt_), 0.0, off_diag_);
 
         double nfloat = (double)n;
         flevel_ /= nfloat; // estimate of chemical potential
@@ -86,12 +87,9 @@ namespace Purification
        
 
         tmp1 += flevel_;
-    
-        // now add diagonal shift term
-        for (size_t i = 0; i < Fock.shape().first; i++)
-        {
-            Fock(i, i) -= tmp1;
-        }
+        
+        Purification_kernel::ShiftDiagTerm(*cudart_, -tmp1, Fock);
+
         gpuBLAS::CopyVectors(*cudart_, Fock, Dens);
 
         gpuBLAS::ScaleVector(*cudart_, (-1.0 * b2), Dens);

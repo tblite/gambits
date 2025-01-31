@@ -102,6 +102,17 @@ namespace Purification
             }
         }
 
+        // extract diagonal of matrix on device and zero out afterwards
+        __global__ static void ShiftDiagTerm(const unsigned long long ndim, double shift, double *matrix)
+        {
+            // get the global id and thread id (in vector)
+            unsigned long long id = blockIdx.x * blockDim.x + threadIdx.x;
+            if (id < ndim)
+            {
+                matrix[id * ndim + id] += shift;
+            }
+        }
+
         /// @brief Reset diagonal vs. off diagonal seperation [Mixed precision case]
         /// @param n dimension of diagonal
         /// @param d_diag diagonal device pointer
@@ -163,6 +174,15 @@ namespace Purification
             dim3 nThreadsPerBlock(cudart.blockSize(), 1);
             dim3 nBlocksPerGrid(cudart.gridSize(diag.size(), 1), diag.size());
             SetMixedMatrix<<<nBlocksPerGrid, nThreadsPerBlock, 0, cudart.getStream()>>>(diag.size(), FP64_matrix.gpu_data(), diag.gpu_data(), off_diag.gpu_data());
+            cudaError_t istat = cudaGetLastError();
+            get_cuda_error(istat);
+        }
+
+        void ShiftDiagTerm(const CudaRuntime& cudart, const double shift, gpu::Matrix_<double>& mat)
+        {
+            dim3 nThreadsPerBlock(cudart.blockSize(), 1);
+            size_t nBlocksPerGrid = cudart.gridSize(mat.shape().first, 1);
+            ShiftDiagTerm<<<nBlocksPerGrid, nThreadsPerBlock, 0, cudart.getStream()>>>(mat.shape().first, shift, mat.gpu_data());
             cudaError_t istat = cudaGetLastError();
             get_cuda_error(istat);
         }
