@@ -40,7 +40,7 @@ namespace Purification
         size_t n = Fock.shape().first;
         GetDiagonal(*(cudart_), Fock, diag_);
 
-        flevel_ = Sum(*cudart_, diag_);
+        flevel_ = Sum(*cudart_, diag_, scratch_);
  
         CopyVectors(*(cudart_), Fock, Fock_tmp);
         
@@ -50,10 +50,10 @@ namespace Purification
         MatrixVectorProduct(*(cudart_), Fock_tmp, one_v, off_diag_);
 
         AddVectors(*(cudart_), -1.0, off_diag_, diag_);
-        fmin_ = MinElement(*(cudart_), diag_);
+        fmin_ = MinElement(*(cudart_), diag_, scratch_);
 
         AddVectors(*(cudart_), 2.0, off_diag_, diag_);
-        fmax_ = MaxElement(*(cudart_), diag_);
+        fmax_ = MaxElement(*(cudart_), diag_, scratch_);
 
         ScaleVector((*blas_rt_), 0.0, off_diag_);
 

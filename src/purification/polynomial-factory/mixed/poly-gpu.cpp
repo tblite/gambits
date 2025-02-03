@@ -45,7 +45,7 @@ template<>
         {
             grid_v = Vector<double>(cudart_->gridSize(ndim_ ,1));
         };
-        trace = ComputeTrace(*cudart_, vec, grid_v);
+        trace = Sum(*cudart_, vec, grid_v);
         timer_->pop();
         return trace;
     }
