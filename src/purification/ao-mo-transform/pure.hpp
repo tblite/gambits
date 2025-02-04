@@ -14,7 +14,7 @@ namespace Purification
             template<typename U>
             using LowTriMatrix = typename TensorFactory<blas_impl>::template LowTriMatrix<U>;
             template<typename U>
-            using Vector = typename TensorFactory<blas_impl>::template Vector<U>;;
+            using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
             std::shared_ptr<Run> blas_rt_;
             
             Matrix<double> X_ = Matrix<double>(Shape(this->ndim_, this->ndim_));

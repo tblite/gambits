@@ -94,7 +94,7 @@ namespace Purification
     void AOMOTransformerPure<gpu_BLAS>::SetTransformationMatrix(const double * X)
     {
         cpuBLAS::CopyVectors(X_.size(), X, X_.data());
-        X_.copy2device(*blas_rt_);
+        X_.updateGPUvalues(*blas_rt_);
     };
     
 

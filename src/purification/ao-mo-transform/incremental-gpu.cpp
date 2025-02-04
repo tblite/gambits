@@ -5,21 +5,18 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformAO2MO(Matrix<double> &Fock)
 {
     if (fast_)
     {
-        if ((! first_iter) && FrobeniusNorm(*(blas_rt_), Fock, F_ini) > 1.0 ) first_iter = true;
-     
+        
          
     if (first_iter)
     {
+        dbl_trafo += 1;
         // copy into the intial one,
         timer_->push("First Transform");
         CopyVectors(*blas_rt_, Fock, F_ini);
         //F_ini = Fock;
 
         MatrixMatrixProduct(*blas_rt_, Fock, X_, tmp_);
-        MatrixMatrixProduct(*blas_rt_, X_, tmp_, Fock, 1.0, 0.0, "T", "N");
-        
-        X_.deallocateGPU(*blas_rt_);
-        tmp_.deallocateGPU(*blas_rt_);
+        MatrixMatrixProduct(*blas_rt_, X_, tmp_, Fock, 1.0, 0.0, "T", "N"); 
         
         //F_ini_transform = Fock;
         CopyVectors(*blas_rt_, Fock, F_ini_transform); 
@@ -29,6 +26,8 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformAO2MO(Matrix<double> &Fock)
         CopyVectors(*blas_rt_, X_, X_FP32);
         if (blas_rt_->criticalMem())
         {
+            X_.deallocateGPU(*blas_rt_);
+            tmp_.deallocateGPU(*blas_rt_);
             F_ini.copy2host(*blas_rt_);
             F_ini_transform.copy2host(*blas_rt_);
             X_FP32.copy2host(*blas_rt_);
@@ -42,11 +41,17 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformAO2MO(Matrix<double> &Fock)
         // delta F stored in Fock
         AddVectors(*(blas_rt_), -1.0, F_ini, Fock);
         // copy to FP32
+        
+        AddVectors(*(blas_rt_), 1.0, Fock, F_ini);
+        
         CopyVectors(*(blas_rt_), Fock, Fock_FP32);
         MatrixMatrixProduct(*blas_rt_, Fock_FP32, X_FP32, tmp_FP32);
         MatrixMatrixProduct(*blas_rt_, X_FP32, tmp_FP32, Fock_FP32, 1.0, 0.0, "T", "N");
         CopyVectors(*(blas_rt_),Fock_FP32, Fock);
         AddVectors(*(blas_rt_),1.0, F_ini_transform, Fock);
+
+        CopyVectors(*(blas_rt_), Fock, F_ini_transform);
+        
         Fock.copy2host(*blas_rt_);
         blas_rt_->synchronize();
         timer_->pop();
@@ -115,6 +120,8 @@ template <>
 void AOMOTransformerIncremental<gpu_BLAS>::Reset()
 {
     first_iter = true;
+    //new_scf = true;
+    //
 };
 
 template <>
@@ -145,6 +152,7 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformMO2AO(Matrix<double> &Dens)
        
         AddVectors(*blas_rt_, -1.0, D_ini, Dens);
         // copy to FP32
+        AddVectors(*(blas_rt_), 1.0, Dens, D_ini);
 
         CopyVectors(*blas_rt_, Dens, D_FP32);
         MatrixMatrixProduct(*blas_rt_, D_FP32, X_FP32, tmp_FP32, 1.0, 0.0, "N", "T");
@@ -152,6 +160,9 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformMO2AO(Matrix<double> &Dens)
         
         CopyVectors(*blas_rt_, D_FP32, Dens);
         AddVectors(*blas_rt_, 1.0, D_ini_transform, Dens);
+
+        CopyVectors(*(blas_rt_), Dens, D_ini_transform);
+
         if (blas_rt_->criticalMem())
         {
             D_ini.copy2device(*blas_rt_);
