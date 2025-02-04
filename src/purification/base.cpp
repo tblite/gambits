@@ -6,7 +6,6 @@
 #endif
 #include "ao-mo-transform/pure.hpp"
 #include "ao-mo-transform/incremental.hpp"
-
 namespace Purification
 {   
     
@@ -44,7 +43,7 @@ namespace Purification
     /// @param nP : maximal exponent of Density Matrix needed
     template<>
     DensityPurifier<gpuBLAS::gpu_BLAS>::DensityPurifier(const size_t ndim, const PurificationMethod Type, const PurificationPrecision Precision) 
-    : n_{ndim}, n2_{ndim * ndim}, F_(Shape(ndim, ndim)), D_(Shape(ndim, ndim))  
+    : n_{ndim}, n2_{ndim * ndim}, F_(Shape(ndim, ndim)), D_(Shape(ndim, ndim)) 
     {
         timer_ = std::make_shared<CPUTimer>();
         timer_->push("Setup");
@@ -71,7 +70,7 @@ namespace Purification
                 this->SetScheme<double>(Type);
                 break;
             case PURIFICATION_PRECISION_MIXED:
-                trafo_.reset(new AOMOTransformerIncremental<gpuBLAS::gpu_BLAS>(ndim, blas_rt_, timer_, fast_ao_mo));
+                trafo_ = std::make_unique<AOMOTransformerIncremental<gpuBLAS::gpu_BLAS>>(ndim, blas_rt_, timer_, fast_ao_mo);
                 this->SetSchemeMixed(Type);
                 break;
         }
@@ -79,7 +78,7 @@ namespace Purification
     };
     
     template<typename blas_impl> template<typename T>
-    void DensityPurifier<blas_impl>::SetScheme<T>(const PurificationMethod PurificationType)
+    void DensityPurifier<blas_impl>::SetScheme(const PurificationMethod PurificationType)
     {
         switch(PurificationType)
         {
@@ -132,9 +131,8 @@ namespace Purification
     template<>
     DensityPurifier<gpuBLAS::gpu_BLAS>::~DensityPurifier()
     {
-
         F_.deallocateGPU(*blas_rt_); 
-        D_.deallocateGPU(*blas_rt_); 
+        D_.deallocateGPU(*blas_rt_);
     };
 
     /// @brief Set transformation matrix to class variable
@@ -206,11 +204,32 @@ namespace Purification
         timer_->pop();
     };
 
+    template <>
+    void DensityPurifier<cpuBLAS::cpu_BLAS>::checkGPUmem()
+    {
+        
+    };
+
+    template <>
+    void DensityPurifier<gpuBLAS::gpu_BLAS>::checkGPUmem()
+    {
+        blas_rt_->check_mem(n_, 10);
+        trafo_->fast_ = true;
+        if (blas_rt_->device_id() == -1)
+        {
+            trafo_->fast_ = false;
+            blas_rt_->check_mem(n_ * 6 * sizeof(double));
+            if (blas_rt_->device_id() == -1)
+                throw std::runtime_error("Not enough GPU memory.");
+        }
+    };
+
 
     template<typename blas_impl>
     void DensityPurifier<blas_impl>::GetDensityAO( const double *Fock, double *Dens, const double ElNum, int32_t * info)
     {
         *info = 0;
+        this->checkGPUmem();
         if (this->ctx->prlevel > 0)
             printf("Number of electrons: %f \n", ElNum);
         elnum_ = ElNum;
