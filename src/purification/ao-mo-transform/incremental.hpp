@@ -17,9 +17,9 @@ namespace Purification
             Matrix<float> Fock_FP32, D_FP32;
             Matrix<float> tmp_FP32, X_FP32;
 
-            bool fast_;
+            using AOMOTransformer<blas_impl>::fast_;
         public: 
-            AOMOTransformerIncremental(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer, bool fast = true);
+            AOMOTransformerIncremental(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer, bool fast);
             ~AOMOTransformerIncremental();
             virtual void Reset() override;
 

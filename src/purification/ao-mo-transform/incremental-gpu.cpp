@@ -9,7 +9,6 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformAO2MO(Matrix<double> &Fock)
          
     if (first_iter)
     {
-        dbl_trafo += 1;
         // copy into the intial one,
         timer_->push("First Transform");
         CopyVectors(*blas_rt_, Fock, F_ini);

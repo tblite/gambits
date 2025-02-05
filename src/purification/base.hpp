@@ -74,7 +74,7 @@ namespace Purification
         // dimensions
         const size_t n_;
         const size_t n2_;
-
+        bool first_iter = true;
         // information for the type of purification method to be used
         // Transformation Matrix
         double *X_;

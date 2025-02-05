@@ -25,11 +25,6 @@ namespace BLASwrap
         };    
     };
 
-    template<typename T>
-    using CPUAll = StdAllocator<T>;
-    template<typename T>
-    using GPUAll = CudaDeviceAllocator<T>;
-
 
     template<typename blas_impl>
     class TensorFactory

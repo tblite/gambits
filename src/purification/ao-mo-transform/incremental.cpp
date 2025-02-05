@@ -7,7 +7,7 @@ namespace Purification
     using namespace gpuBLAS;
     template<>
     AOMOTransformerIncremental<gpu_BLAS>::AOMOTransformerIncremental(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer, bool fast)
-    : AOMOTransformerPure<gpu_BLAS>(ndim, blas_rt,timer), fast_{fast}
+    : AOMOTransformerPure<gpu_BLAS>(ndim, blas_rt,timer)
     {
         tmp_FP32 = Matrix<float>(tmp_.shape(), *blas_rt_);
         X_FP32 = Matrix<float>(tmp_.shape());
@@ -33,7 +33,7 @@ namespace Purification
     #endif
     template<>
     AOMOTransformerIncremental<cpu_BLAS>::AOMOTransformerIncremental(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer, bool fast)
-    : AOMOTransformerPure<cpu_BLAS>(ndim, blas_rt,timer), fast_{fast}
+    : AOMOTransformerPure<cpu_BLAS>(ndim, blas_rt,timer)
     {
 
     };

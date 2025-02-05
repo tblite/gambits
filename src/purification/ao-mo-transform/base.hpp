@@ -7,10 +7,11 @@ namespace Purification
     {
         protected:
             int ndim_;
-            
+                       
             std::shared_ptr<Timer> timer_;
 
         public:
+            bool fast_ = true; 
             using Run = typename TensorFactory<blas_impl>::RunTime;
             template<typename U>
             using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;;
