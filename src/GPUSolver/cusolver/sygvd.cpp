@@ -1,9 +1,4 @@
 #include "sygvd.hpp"
-#include "../../matrix-inverse/lapack/base.hpp"
-#include "../../matrix-inverse/newton-schulz/base.hpp"
-using namespace matrix_invert;
-using namespace matrix_invert::lapack;
-using namespace matrix_invert::newton_schulz;
 namespace gpusolver
 {
     /// @brief Constructor for SYGVD 
@@ -21,7 +16,7 @@ namespace gpusolver
         focc_(ndim),
         info_(1,0), cusolvRT_{}, timer{}
     {   
-        cudart_.setCriticalMemoryRatio(0.4);
+        cudart_.setCriticalMemoryRatio(0.25);
         //we only need that later on
         cusolvRT_.setStream(cudart_.getStream());
         prep_(Fock_.gpu_data(), Overlap_.gpu_data(), oen_.gpu_data());
@@ -160,7 +155,6 @@ namespace gpusolver
         cudart_.synchronize();
         cpu::CopyVectors(Dens_.size(), Dens_.data(), Density); 
         timer.pop();
-        cudart_.check_mem(1);
     }
 
     template<typename T>
