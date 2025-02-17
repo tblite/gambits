@@ -138,6 +138,6 @@ lahva_dep = dependency(
   'lahva',
   version: '>=0.0.0',
   fallback: ['lahva', 'lahva_dep'],
-  default_options: ['default_library=static','gpu=true','gpu_arch=86'],
+  default_options: ['default_library=static'],
 )
 lib_deps += lahva_dep
