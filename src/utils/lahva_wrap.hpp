@@ -62,8 +62,9 @@ class TensorFactory
         using Matrix = typename cpu::Matrix<T, CPUAll<T>>;
         template<typename T>
         using LowTriMatrix = typename cpu::LowTriMatrix<T, CPUAll<T>>;
-        using Timer = typename CPUTimer;
-        using RunTime = typename CPURuntime;
+        using Timer = CPUTimer;
+        using RunTime = CPURuntime;
 };
+#endif
            
 } // namespace Purification
