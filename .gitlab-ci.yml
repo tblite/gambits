@@ -233,3 +233,45 @@ ubuntu-20.4-cu-11.8-intel-mkl:       # This job runs in the build stage, which r
     paths:
       - _build/meson-logs/*txt
 
+ubuntu-20.4-cu-11.8-gcc-9-openblas-cmake:       # This job runs in the build stage, which runs first.
+  stage: build
+  cache:
+    key: "gcc-cuda-$CI_COMMIT_REF_SLUG"
+    paths:
+      - containers/
+  dependencies:
+    - build-ubuntu20.4-cuda-11-8-gcc-9
+  variables:
+    CONTAINER_NAME: "containers/20.4-cuda-11-8-gcc-9.sif"
+    APPTAINER_EXEC_ARGS: "--nv" 
+  tags:
+    - cpu
+    - gpu 
+  script:
+    - !reference [.cpu_prep, script]
+    - !reference [.gpu_prep, script]
+    - export CC=gcc CXX=g++
+    - cmake -B _build -DLAPACK_VENDOR=auto -DGPU=ON
+    - !reference [.cmake_compile, script]
+    - ctest
+
+ubuntu-20.4-cu-11.8-intel-mkl-cmake:       # This job runs in the build stage, which runs first.
+  stage: build
+  cache:
+    key: "intel-cuda-$CI_COMMIT_REF_SLUG"
+    paths:
+      - containers/
+  dependencies:
+    - build-ubuntu20.4-cuda-11-8-intel-2023.2.0
+  variables:
+    CONTAINER_NAME: "containers/20.4-cuda-11-8-intel-2023.2.0.sif"
+    APPTAINER_EXEC_ARGS: "--nv"
+  tags:
+    - cpu
+  script:
+    - !reference [.cpu_prep, script]
+    - !reference [.gpu_prep, script]
+    - export CC=icc CXX=icpc
+    - cmake -B _build -DLAPACK_VENDOR=auto -DGPU=ON
+    - !reference [.cmake_compile, script]
+    - ctest
