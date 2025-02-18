@@ -3,13 +3,14 @@
 #include <lahva.hpp>
 #include <lahva.h>
 #include <timer.hpp>
+#ifdef _CUDA
 #include <runtime.hpp>
-
+#endif
 namespace BLASwrap
 {
     using namespace lahva;
 
-    
+ #ifdef _CUDA   
     namespace gpuBLAS
     {
         using namespace lahva::gpu;
@@ -17,6 +18,7 @@ namespace BLASwrap
     
         };
     };
+#endif
     namespace cpuBLAS
     {
         using namespace lahva::cpu;
@@ -25,7 +27,7 @@ namespace BLASwrap
         };    
     };
 
-
+#ifdef _CUDA
     template<typename blas_impl>
     class TensorFactory
     {
@@ -44,5 +46,24 @@ namespace BLASwrap
             using Timer = typename std::conditional<std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value, CPUTimer, GPUTimer>::type;
             using RunTime = typename std::conditional<std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value, CPURuntime, CudaRuntime>::type;
     };
+#else
+
+template<typename blas_impl>
+class TensorFactory
+{
+    public: 
+        template<typename T>
+        using CPUAll = StdAllocator<T>;
+
+
+        template<typename T>
+        using Vector = typename cpu::Vector<T, CPUAll<T>>;
+        template<typename T>
+        using Matrix = typename cpu::Matrix<T, CPUAll<T>>;
+        template<typename T>
+        using LowTriMatrix = typename cpu::LowTriMatrix<T, CPUAll<T>>;
+        using Timer = typename CPUTimer;
+        using RunTime = typename CPURuntime;
+};
            
 } // namespace Purification
