@@ -108,10 +108,15 @@ endif
 
 if gpu == true
   arches = get_option('gpu_arch')
+
   has_nvcc = add_languages('cuda', native: false)
   cuda = dependency('cuda', modules: ['cudart', 'cublas', 'cusolver', 'cusparse'])
   foreach arch : arches
-    add_project_arguments(['-gencode=arch=compute_@0@,code=sm_@1@'.format(arch, arch)], language: 'cuda')
+    if arch == 'native' or arch == 'all'
+      add_project_arguments(['-arch=@0@'.format(arch)], language: 'cuda')
+    else
+      add_project_arguments(['-gencode=arch=compute_@0@,code=sm_@1@'.format(arch, arch)], language: 'cuda')
+    endif
   endforeach
   if cc_id != 'gcc'
     cc_bin = find_program(cc.cmd_array()[0])

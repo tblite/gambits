@@ -1,93 +1,106 @@
-# tc-purification
+# GAMBITS - (Gaming)GPU-Accelerated Matrix-Based ITerative Solvers
+
+## Literature
+
+Parts of this library have been published on [ChemRxiv](https://chemrxiv.org/engage/chemrxiv/article-details/678e35ecfa469535b9c804c4).
+
+## Motivation
+
+In this project, we are bundling essential components of the quantum chemical workflow that are not part of the electronic structure method, but rather the "machinery" surrounding it.
+Our focus is to adapt existing algorithms (and in the future maybe new ones) to use the computational power of Graphics Processing Units (GPUs).
+In an effort to "democratize" scientific computation on GPUs, we focus on implementations that perform well on so-called "Gaming" GPUs in contrast to General Purpose GPUs.
+To target this hardware, we need to limit the number of FP64 (double precision) operations in favor of FP32 (single precision) operations.
+Currently, we provide C++ implementations of density matrix purification techniques and what we call "Mixers", which are techniques to accelerate the SCF convergence.  
+
+They can be accessed through a C style interface, which also allows linking with FORTRAN and other programming languages.
+We are working on a FORTRAN interface. 
+
+To achieve GPU-offload, we are using the [LAHVA](https://git.rwth-aachen.de/bannwarthlab/lahva) library.
+
+## Compatibility 
+We test the implementation for a permutation of the following operating systems, compilers and BLAS/LAPACK implementations with and without GPU support:
+
+| Operating System | Compiler | CPU BLAS/LAPACK | CUDA |
+|------------------|----------|-----------------|------|
+| Ubuntu 20.04 | intel oneAPI 2023.2.0 | intel oneMKL 2023.2.0 | 11.8 |
+| | gcc-9 | OpenBLAS |  |
+
+Build system: meson (v. 1.4.0), cmake (> 3.18)
+Build generator: ninja, make
+
+We also provide apptainer recipes to use for building and deployment purposes. You can find them in the subfolder `apptainer_recipe`.
+
+## Compile from source
+
+Currently, we support both [meson](https://mesonbuild.com/) and CMake build system.  
+
+### Meson build
+
+First of all, LAHVA can be compiled with and without GPU support (default is with GPU support, nvidia only).  
+This behavior is set by `-Dgpu=true` or within the `meson_options.txt` file.
+
+#### GPU build
+
+If you are planning to use an nvidia GPU, you will need the compute capability of your GPU or the range of GPUs that the software should be deployed to. One resource to find out this value is [techpowerup](https://www.techpowerup.com/). You can search for your hardware and find the compute capability (cc) under Graphics Features then CUDA. The cc value is given with a `.` between both digits. However, when changing the value of `gpu_arch` in `meson_options.txt` remove the `.` and fill in the cc values of all cards that will be used with the program in the array.
+
+Next you should take care that `meson` is able to find your CUDA installation. The easiest way to take care of this is to set the `CUDA_ROOT` environment variable used by `meson`. It should point to the root of your CUDA installation path, i.e. `/mnt/group-lib/nvidia-hpc-sdk/Linux_x86_64/24.7/cuda/11.8/`. When you are using a non-standard installation path for CUDA if you are on a shared HPC or other system, it can be necessary to also set the paths for `libcudart` the CUDA runtime library and other libraries such as `libcublas` or `libcusolver`. YOu can achieve this by setting or extending the `LIBRARY_PATH` environment variable. For example: `export LIBRARY_PATH=/mnt/group-lib/nvidia-hpc-sdk/Linux_x86_64/24.7/cuda/11.8/lib64:$LIBRARY_PATH`. Finally, if you have several `nvcc` versions installed it might be helpful to set the path of `nvcc` also explicitly.
+Now that the compile environment is setup for GPU compilation, we need to setup the meson build. Optional arguments are: the lapack vendor (options: `mkl`, `openblas`; default: `auto`)
 
 
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
+``` bash
+meson setup _build -Dgpu=true [optional: -Dlapack=mkl,openblas]
 ```
-cd existing_repo
-git remote add origin https://git.rwth-aachen.de/bannwarthlab/tc-purification.git
-git branch -M main
-git push -uf origin main
+
+After the setup, we can compile LAHVA like so:
+
+``` bash
+meson compile -C _build 
 ```
 
-## Integrate with your tools
+Lastly, we can test the library using the provided unit tests.
 
-- [ ] [Set up project integrations](https://git.rwth-aachen.de/bannwarthlab/tc-purification/-/settings/integrations)
+``` bash
+meson test -C _build 
+```
 
-## Collaborate with your team
+### CMake build
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+## Prebuilt binaries
 
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+We are currently not providing pre-built libraries, as the project should be compiled on the system due to the dependencies of CUDA, BLAS etc.
 
 ## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### Purification Methods
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+Please consider having a look at our use of GAMBITs in the `tblite` codebase. Currently not yet featured in the original repository, but here is a [link](https://github.com/pitsteinbach/tblite/tree/tc-purification) to a public fork of one of the authors.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+We provide a header file `purification.h`, which acts as interface to our implementation.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+First the user should setup the method using the `PurifiyFockSetup` function, where the actual DMP method is chosen by an enumerator. The numerical precision and the runmode (where are the computations executed, i.e. CPU or GPU) are also set using enumerators.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+After generating the pointer to the Purification method, the pointer is given to any subsequent call to the library.
+Currently, we still need a transformation matrix to transform the Fock and density matrix from AO to MO basis and vice-versa.
+However, we are working on using the Newton-Schulz procedure to compute the inverse of the overlap matrix.
+The transformation matrix is provided to the library as a pointer, using `SeTransformationMatrix`.
+
+After these setup steps, we are ready to generate a density matrix based on a given Fock matrix.
+For that, we call `GetDensityAO`, providing the number of electrons, the Fock matrix, and a pointer to store the density matrix in. In addition to that we added, a pointer to an int, this is to inform the calling program that the purification has failed or succeeded.
+
+We also provide a call to compute the nuclear gradients using the energy-weighted density matrix, `GetEnergyWDensityAO`.
+
+To reuse, the DMP object continuously in a geometry optimization or MD simulation, we added the `Reset` call. It resets certain internal variables. The most important is the switch for the incremental AO-MO transform, it triggers a new full AO-MO transform based on a new transformation for the new geometry. So after a `Reset` call, the new transformation matrix should be set again.
+
+At the end, the calling program should delete the pointer to the C++ object using `DeletePointer`.
 
 ## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
 
-## License
-For open source projects, say how it is licensed.
+Pit Steinbach - Lead, Purification Schemes
+Mark Heezen - Mixer
+
+Christoph Bannwarth - Funding and Supervision
+
 
 ## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+
+The status should be considered experimental, although we are committed to keep the APi stable, changes could occur.
