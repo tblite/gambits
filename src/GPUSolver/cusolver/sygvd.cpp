@@ -1,9 +1,5 @@
 #include "sygvd.hpp"
-#include "../../matrix-inverse/lapack/base.hpp"
-#include "../../matrix-inverse/newton-schulz/base.hpp"
-using namespace matrix_invert;
-using namespace matrix_invert::lapack;
-using namespace matrix_invert::newton_schulz;
+
 namespace gpusolver
 {
     /// @brief Constructor for SYGVD 
