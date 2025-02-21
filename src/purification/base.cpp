@@ -99,6 +99,7 @@ namespace Purification
         }
     }
 
+#ifdef _CUDA
     template <typename blas_impl>
     void DensityPurifier<blas_impl>::SetSchemeMixed(const PurificationMethod PurificationType)
     {
@@ -119,6 +120,7 @@ namespace Purification
             break;
         }
     }
+#endif
 
     template <>
     DensityPurifier<cpuBLAS::cpu_BLAS>::~DensityPurifier()

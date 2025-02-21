@@ -4,7 +4,7 @@ namespace Purification
 {
 
     using namespace cpuBLAS;
-    using namespace gpuBLAS;
+    
 
     template <>
     void DensityPurifier<cpu_BLAS>::GetGrad(const double *F, const double *D, double *WD)
@@ -22,6 +22,7 @@ namespace Purification
         MatrixMatrixProduct(*(blas_rt_), D_, tmp_grad_, WDens);
     }
 #ifdef _CUDA
+    using namespace gpuBLAS;
     template <>
     void DensityPurifier<gpu_BLAS>::GetGrad(const double *F, const double *D, double *WD)
     {
