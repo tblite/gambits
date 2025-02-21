@@ -77,7 +77,7 @@ namespace Purification
         bool first_iter = true;
         // information for the type of purification method to be used
         // Transformation Matrix
-        double *X_;
+        Matrix<double> X_;
         Matrix<double> F_;
         Matrix<double> D_;
         Matrix<double> tmp_grad_;
