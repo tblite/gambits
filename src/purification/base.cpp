@@ -35,7 +35,7 @@ namespace Purification
         }
         timer_->pop();
     };
-
+#ifdef _CUDA
     /// @brief Constructor for base class
     /// @param ndim : dimension = nmo
     /// @param nP : maximal exponent of Density Matrix needed
@@ -74,6 +74,7 @@ namespace Purification
         }
         timer_->pop();
     };
+#endif
 
     template <typename blas_impl>
     template <typename T>
@@ -127,12 +128,6 @@ namespace Purification
         // timer_->print_entries();
     };
 
-    template <>
-    DensityPurifier<gpuBLAS::gpu_BLAS>::~DensityPurifier()
-    {
-        F_.deallocateGPU(*blas_rt_);
-        D_.deallocateGPU(*blas_rt_);
-    };
 
     /// @brief Set transformation matrix to class variable
     /// @param X
@@ -160,14 +155,7 @@ namespace Purification
         cpuBLAS::CopyVectors(F_.size(), Fock, F_.data());
     };
 
-    /// @brief Set vector containing eigenvalues of the Fockian
-    /// @param Fock
-    template <>
-    void DensityPurifier<gpuBLAS::gpu_BLAS>::SetFock(const double *Fock)
-    {
-        cpuBLAS::CopyVectors(F_.size(), Fock, F_.data());
-        F_.updateGPUvalues(*blas_rt_);
-    };
+
 
     /// @brief Set vector containing eigenvalues of the Fockian
     /// @param Fock
@@ -177,15 +165,6 @@ namespace Purification
         cpuBLAS::CopyVectors(D_.size(), D_.data(), Dens);
     };
 
-    /// @brief Set vector containing eigenvalues of the Fockian
-    /// @param Fock
-    template <>
-    void DensityPurifier<gpuBLAS::gpu_BLAS>::GetDens(double *Dens)
-    {
-        D_.copy2host(*blas_rt_);
-        blas_rt_->synchronize();
-        cpuBLAS::CopyVectors(D_.size(), D_.data(), Dens);
-    };
 
     /// @brief add an etry to teh timer through the class
     /// @param str : Label of timer entry
@@ -205,6 +184,33 @@ namespace Purification
     template <>
     void DensityPurifier<cpuBLAS::cpu_BLAS>::checkGPUmem() {
 
+    };
+#ifdef _CUDA
+    template <>
+    DensityPurifier<gpuBLAS::gpu_BLAS>::~DensityPurifier()
+    {
+        F_.deallocateGPU(*blas_rt_);
+        D_.deallocateGPU(*blas_rt_);
+    };
+
+
+    /// @brief Set vector containing eigenvalues of the Fockian
+    /// @param Fock
+    template <>
+    void DensityPurifier<gpuBLAS::gpu_BLAS>::SetFock(const double *Fock)
+    {
+        cpuBLAS::CopyVectors(F_.size(), Fock, F_.data());
+        F_.updateGPUvalues(*blas_rt_);
+    };    
+    
+    /// @brief Set vector containing eigenvalues of the Fockian
+    /// @param Fock
+    template <>
+    void DensityPurifier<gpuBLAS::gpu_BLAS>::GetDens(double *Dens)
+    {
+        D_.copy2host(*blas_rt_);
+        blas_rt_->synchronize();
+        cpuBLAS::CopyVectors(D_.size(), D_.data(), Dens);
     };
 
     template <>
@@ -237,6 +243,7 @@ namespace Purification
             }
         }
     };
+#endif
 
     template <typename blas_impl>
     void DensityPurifier<blas_impl>::GetDensityAO(const double *Fock, double *Dens, const double ElNum, int32_t *info)

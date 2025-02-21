@@ -16,7 +16,7 @@ namespace Purification
     };
 
     template class AOMOTransformer<cpuBLAS::cpu_BLAS>;
-    
+#ifdef _CUDA    
     template class AOMOTransformer<gpuBLAS::gpu_BLAS>;
-
+#endif
 } // namespace Purification

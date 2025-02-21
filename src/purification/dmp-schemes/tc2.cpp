@@ -175,8 +175,10 @@ namespace Purification
     }
 
     template class SP2NiklassonAccelerated<cpuBLAS::cpu_BLAS>;
-    template class SP2NiklassonAccelerated<gpuBLAS::gpu_BLAS>;
     template class SP2Niklasson<cpuBLAS::cpu_BLAS>;
+#ifdef _CUDA
+    template class SP2NiklassonAccelerated<gpuBLAS::gpu_BLAS>;
     template class SP2Niklasson<gpuBLAS::gpu_BLAS>;
+#endif
 
 } // namespace Purification

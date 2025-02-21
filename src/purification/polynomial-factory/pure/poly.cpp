@@ -1,9 +1,12 @@
 #include "poly.hpp"
+#ifdef _CUDA
 #include "../custom-gpu-kernel/purification_kernels.h"
-
+#endif
 namespace Purification
 {
+#ifdef _CUDA
     using namespace gpuBLAS;
+#endif
     using namespace cpuBLAS;
 
     template <typename T, typename blas_impl>

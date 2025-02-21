@@ -9,5 +9,7 @@ namespace Purification
     };
 
     template class DMPSchemeBase<cpuBLAS::cpu_BLAS>;
+#ifdef _CUDA
     template class DMPSchemeBase<gpuBLAS::gpu_BLAS>;
+#endif
 } // namespace Purification

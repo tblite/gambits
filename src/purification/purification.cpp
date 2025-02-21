@@ -62,8 +62,12 @@ namespace Purification
                 ptr = new DensityPurifier<cpuBLAS::cpu_BLAS>(nmo, PurificationType, Precision);
                 break;
             case(PURIFICATION_RUN_GPU):
+#ifdef _CUDA
                 ptr = new DensityPurifier<gpuBLAS::gpu_BLAS>(nmo, PurificationType, Precision);
                 break;
+#else
+                throw std::runtime_error("Compiled without GPU off-load capability.");
+#endif
         }
         
         // Create context object within method object

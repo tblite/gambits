@@ -57,7 +57,7 @@ namespace Purification
         
             
     };
-
+#ifdef _CUDA
     class GershgorinGPU :  public DMPDensityGuess<gpuBLAS::gpu_BLAS>
     {
         public:
@@ -73,7 +73,7 @@ namespace Purification
             virtual void GetBoundsGershgorin(Matrix<double> &Fock) ;
             
     };
-
+#endif
 
     class OrbitalEnergyGuess : public DMPDensityGuess<cpuBLAS::cpu_BLAS>
     {  

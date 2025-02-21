@@ -18,6 +18,8 @@ namespace Purification
         cpuBLAS::MatrixMatrixProduct(D_, tmp_grad_, WDens);
     }
 
+template void DensityPurifier<cpuBLAS::cpu_BLAS>::GetGrad(const double* F, const double *D, double* WD);
+#ifdef _CUDA
     //void DensityPurifierBase<gpu_BLAS>::GetEnergyWeightedDensity(Matrix<double>& Fock, Matrix<double>& Dens, Matrix<double>& WDens)
     //{
         //Matrix<double> tmp(Dens.shape());
@@ -26,6 +28,8 @@ namespace Purification
         //gpuBLAS::MatrixMatrixProduct(*cudart, X_, X_, Dens, 1.0, 0.0, "N", "T");
         //gpuBLAS::MatrixMatrixProduct(*cudart, Dens, tmp, WDens);
     //}
-    template void DensityPurifier<cpuBLAS::cpu_BLAS>::GetGrad(const double* F, const double *D, double* WD);
+    
+
     template void DensityPurifier<gpuBLAS::gpu_BLAS>::GetGrad(const double* F, const double *D, double* WD);
+#endif
 } // namespace Purification

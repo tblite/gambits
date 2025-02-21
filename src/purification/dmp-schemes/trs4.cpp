@@ -66,5 +66,7 @@ namespace Purification
     }
 
     template class TRS4Niklasson<cpuBLAS::cpu_BLAS>;
+#ifdef _CUDA
     template class TRS4Niklasson<gpuBLAS::gpu_BLAS>;
+#endif
 }

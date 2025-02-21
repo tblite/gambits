@@ -1,8 +1,9 @@
 if(GPU)
     add_subdirectory(custom-gpu-kernel)
+    add_subdirectory(mixed)
 endif()
 
-add_subdirectory(mixed)
+
 add_subdirectory(pure)
 
 set(dir ${CMAKE_CURRENT_SOURCE_DIR})

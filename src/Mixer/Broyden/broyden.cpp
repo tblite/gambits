@@ -44,7 +44,7 @@ namespace Mixers
         AddVectors(*(this->blas_rt_), -1, dqlast_, this->dq_);
         SwapVectors(*(this->blas_rt_), this->dq_, df_vec);
 
-        T inv = std::max(sqrt(InnerVectorProduct(*(this->blas_rt_), df_vec, df_vec)), std::numeric_limits<T>::epsilon());
+        T inv = std::max((T)(sqrt(InnerVectorProduct(*(this->blas_rt_), df_vec, df_vec))), std::numeric_limits<T>::epsilon());
         inv = 1.0 / inv;
         ScaleVector(*(this->blas_rt_), inv, df_vec);
 

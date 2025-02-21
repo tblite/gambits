@@ -22,11 +22,7 @@ namespace Purification
 
     };
 
-    template<>
-    AOMOTransformerPure<gpu_BLAS>::~AOMOTransformerPure()
-    {
-        X_.deallocateGPU(*blas_rt_);
-    };
+    
 
     /// @brief Transform Fock Matrix from AO to MO basis on host
     /// @param F : Fock Matrix object
@@ -59,6 +55,12 @@ namespace Purification
     };
 
     #ifdef _CUDA
+    template<>
+    AOMOTransformerPure<gpu_BLAS>::~AOMOTransformerPure()
+    {
+        X_.deallocateGPU(*blas_rt_);
+    };
+
     template<>
     AOMOTransformerPure<gpu_BLAS>::AOMOTransformerPure(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer)
     : AOMOTransformer<gpu_BLAS>(ndim, blas_rt, timer), X_{Shape(ndim, ndim)}

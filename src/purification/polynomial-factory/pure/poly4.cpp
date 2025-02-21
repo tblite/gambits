@@ -197,7 +197,9 @@ namespace Purification
         IsGamma_ = false;
         return this->traceP_;
     }
-
+    template class PolynomialFactory4<double, cpu_BLAS>;
+    template class PolynomialFactory4<float, cpu_BLAS>;
+#ifdef _CUDA
     template<>
     double  PolynomialFactory4<double, gpu_BLAS>::MixedStepTRS4(const double elnum)
     {
@@ -262,10 +264,6 @@ namespace Purification
         return this->traceP_;
     }
 
-
-    template class PolynomialFactory4<double, cpu_BLAS>;
-    template class PolynomialFactory4<float, cpu_BLAS>;
-    #ifdef _CUDA
     template class PolynomialFactory4<double, gpu_BLAS>;
     template class PolynomialFactory4<float, gpu_BLAS>;    
     #endif

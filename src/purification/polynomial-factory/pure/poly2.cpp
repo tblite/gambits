@@ -4,7 +4,9 @@
 
 namespace Purification
 {
+#ifdef _CUDA
     using namespace gpuBLAS;
+#endif
     using namespace cpuBLAS;
     template<typename T, typename blas_impl>
     PolynomialFactory2<T, blas_impl>::PolynomialFactory2(const size_t ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer) : 
