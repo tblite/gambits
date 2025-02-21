@@ -141,8 +141,12 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformMO2AO(Matrix<double> &Dens)
         CopyVectors(*blas_rt_, Dens, D_ini_transform);
 
         first_iter = false;
-        tmp_.deallocateGPU(*blas_rt_);
-        X_.deallocateGPU(*blas_rt_);
+        if (blas_rt_->criticalMem())
+        {
+            tmp_.deallocateGPU(*blas_rt_);
+            X_.deallocateGPU(*blas_rt_);
+        }
+        
         timer_->pop();
     }
     else
@@ -192,9 +196,12 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformMO2AO(Matrix<double> &Dens)
 
         D_ini_transform = Dens;
         first_iter = false;
-
-        tmp_.deallocateGPU(*blas_rt_);
-        X_.deallocateGPU(*blas_rt_);
+        if (blas_rt_->criticalMem())
+        {
+            tmp_.deallocateGPU(*blas_rt_);
+            X_.deallocateGPU(*blas_rt_);
+        }
+        
         timer_->pop();
     }
     else
