@@ -168,8 +168,8 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformMO2AO(Matrix<double> &Dens)
 
         if (blas_rt_->criticalMem())
         {
-            D_ini.copy2device(*blas_rt_);
-            D_ini_transform.copy2device(*blas_rt_);
+            D_ini.copy2host(*blas_rt_);
+            D_ini_transform.copy2host(*blas_rt_);
             X_FP32.deallocateGPU(*blas_rt_);
             tmp_FP32.deallocateGPU(*blas_rt_);
         }
