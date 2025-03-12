@@ -174,8 +174,6 @@ namespace Mixers
     {
         AddVectors(*(this->blas_rt_), alpha_, this->dq_, this->q_);
 
-        c.copy2host(*(this->blas_rt_));
-
         int i=0;
         for (int j = std::max(0, itn - memory_); j < itn; j++)
         {
@@ -188,7 +186,6 @@ namespace Mixers
     void Broyden<float, gpu_BLAS>::ComputeNewQ(int itn, Matrix<float>& c)
     {
         AddVectors(*(this->blas_rt_), alpha_, this->dq_, this->q_);
-        c.copy2host(*(this->blas_rt_));
 
         int i=0;
         for (int j = std::max(0, itn - memory_); j < itn; j++)
@@ -206,6 +203,7 @@ namespace Mixers
         idiff_ = 0;
         q_.copy2host(*(this->blas_rt_));
         dq_.copy2host(*(this->blas_rt_));
+        this->blas_rt_->synchronize();
     };
 
     template <>
@@ -216,6 +214,7 @@ namespace Mixers
         idiff_ = 0;
         q_.copy2host(*(this->blas_rt_));
         dq_.copy2host(*(this->blas_rt_));
+        this->blas_rt_->synchronize();
     };
 
     template class Broyden<float, gpu_BLAS>;
