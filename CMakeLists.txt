@@ -18,6 +18,7 @@ include(GNUInstallDirs)
 option(GPU "Enable GPU support" OFF)
 option(LAPACK_VENDOR "Specify LAPACK vendor" "auto")
 option(CUSTOM_LIBRARIES "Custom libraries for LAPACK" "")
+option(FORTRAN_API "Compile Fortran API" OFF)
 #option(CUDA_ARCHITECTURES "NVIDIA Compute Capability (list of strings)" "89;86;80")
 
 option(WITH_TESTS "Copmile Testsuite" OFF)
@@ -34,7 +35,7 @@ set_target_properties(
   VERSION "${PROJECT_VERSION}"
   SOVERSION "${PROJECT_VERSION_MAJOR}"
   WINDOWS_EXPORT_ALL_SYMBOLS TRUE
-  #Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/include"
+  Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/include"
 )
 set(PRE_FLAGS "")
 # General configuration information
@@ -44,6 +45,7 @@ if(GPU)
   if(CMAKE_CUDA_ARCHITECTURES)
     set_property(TARGET "${PROJECT_NAME}-lib" PROPERTY CUDA_ARCHITECTURES ${CMAKE_CUDA_ARCHITECTURES})
   else()
+    set(CMAKE_CUDA_ARCHITECTURES "native")
     set_property(TARGET "${PROJECT_NAME}-lib" PROPERTY CUDA_ARCHITECTURES native)
   endif()
   enable_language(CUDA)
@@ -62,6 +64,10 @@ if(GPU)
 
   target_link_libraries("${PROJECT_NAME}-lib" PUBLIC "CUDA::cudart" "CUDA::cublas" "CUDA::cusolver" "CUDA::cusparse")
   list(APPEND PRE_FLAGS "_CUDA")
+endif()
+
+if(FORTRAN_API)
+  enable_language(Fortran)
 endif()
 
 # Collect subprojects

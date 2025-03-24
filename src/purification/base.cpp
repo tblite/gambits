@@ -125,9 +125,7 @@ namespace Purification
     template <>
     DensityPurifier<cpuBLAS::cpu_BLAS>::~DensityPurifier()
     {
-        if (this->ctx->prlevel > 0)
-            timer_->print_entries();
-        // timer_->print_entries();
+    
     };
 
 

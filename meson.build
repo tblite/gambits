@@ -14,6 +14,7 @@ project(
 install = not (meson.is_subproject() and get_option('default_library') == 'static')
 debug = get_option('buildtype')
 gpu = get_option('gpu')
+api_fortran = get_option('api_fortran')
 
 lib_deps = []
 inc_dirs = []
@@ -36,6 +37,9 @@ gambits_lib = library(
   install: install,
   link_language: 'cpp',
 )
+
+gambits_inc = [gambits_lib.private_dir_include(), include_directories('include')]
+
 gambits_dep = declare_dependency(
   link_with: gambits_lib,
   include_directories: inc_dirs,

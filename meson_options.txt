@@ -32,6 +32,14 @@ option(
 )
 
 option(
+  'api_fortran',
+  type: 'boolean',
+  value: true,
+  yield: true,
+  description: 'Compile a fortran API',
+)
+
+option(
   'gpu',
   type: 'boolean',
   value: true,

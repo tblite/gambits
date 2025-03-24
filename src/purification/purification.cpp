@@ -1,23 +1,15 @@
-/* \file    purification.cpp */
-/* \brief   Class and helper functions for density matrix purification
- * \details This file contains the density matrix purification class
- *          and helper functions (turn Fock matrix into a density matrix
- *          guess.
- *          It can perform the purification on the CPU and GPU (single and double precision).
- * \author  Christoph Bannwarth
- * \date    22/05/2020
- *
- */
 
 #include "purification.h"
 #include "lahva_wrap.hpp"
 #include "base.hpp"
+#include "../utils/context.hpp"
 
 #include <stdio.h>
 #include <cstring>
-
+#include <type_traits>
 #include <algorithm>
 
+using namespace context;
 /// \namespace Purification
 /// \brief Purification routines
 namespace Purification
@@ -32,8 +24,9 @@ namespace Purification
     /// @param PurificationPrecision : Numerical precisin to be used
     /// @param printlevel : printlevel for the library
     /// @return : Pointer to the instatantiated class
-    DensityPurifierBase *PurifyFockSetup(const size_t nmo, const double thrPP, const size_t maxit,
-                                         const PurificationMethod PurificationType, const PurificationRunmode PurificationMode, const PurificationPrecision Precision, size_t printlevel)
+    DensityPurifierBase *PurifyFockSetup(Context* ctx,
+                                         const size_t nmo, const PurificationMethod PurificationType, 
+                                         const PurificationRunmode PurificationMode, const PurificationPrecision Precision)
     {
         DensityPurifierBase *ptr;
         PurificationMethod nP = PurificationType;
@@ -66,12 +59,12 @@ namespace Purification
                 ptr = new DensityPurifier<gpuBLAS::gpu_BLAS>(nmo, PurificationType, Precision);
                 break;
 #else
-                throw std::runtime_error("Compiled without GPU off-load capability.");
+                ctx->error("Compiled without GPU off-load capability.");
 #endif
         }
         
         // Create context object within method object
-        ptr->ctx = new Context(printlevel, maxit, thrPP);
+        ptr->ctx = ctx;
         // return pointer to method object
         return ptr;
     }
@@ -79,7 +72,7 @@ namespace Purification
     /// @brief Set transformation Matrix for AO/MO Transform to ptr
     /// @param ptr : Pointer to Class storing X
     /// @param X : pointer to transformation Matrix
-    void SetTransformationMatrix(DensityPurifierBase *ptr, const double *X)
+    void SetTransformationMatrix(Context* ctx, DensityPurifierBase *ptr, const double *X)
     {
         ptr->SetTransformation(X);
     }
@@ -87,7 +80,7 @@ namespace Purification
     /// @brief Set eigenvalues of the Fockian to the internal variable
     /// @param ptr : Pointer to Class storing oen_
     /// @param oen : pointer to transformation Matrix
-    void SetOrbitalEnergiesMatrix(DensityPurifierBase *ptr, const double *oen)
+    void SetOrbitalEnergiesMatrix(Context* ctx, DensityPurifierBase *ptr, const double *oen)
     {
         ptr->SetOrbitalEnergies(oen);
     }
@@ -97,7 +90,7 @@ namespace Purification
     /// @param Fock : Fock Matrix in AO basis
     /// @param Dens : Denisty Matrix returned in AO basis
     /// @param ElNum : number of electron in system
-    void GetDensityAO(DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum, int32_t* info)
+    void GetDensityAO(Context* ctx, DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum, int32_t* info)
     {
         ptr->GetDensityAO(Fock, Dens, ElNum, info);
     }
@@ -107,18 +100,18 @@ namespace Purification
         ptr->Reset();
     }
 
-    void GetDensityMO(DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum)
+    void GetDensityMO(Context* ctx, DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum)
     {
+        ctx->message("Not implemented yet.");
     }
 
-    void GetEnergyWDensityAO(DensityPurifierBase *ptr, const double* F, double *D, double* WD)
+    void GetEnergyWDensityAO(Context* ctx, DensityPurifierBase *ptr, const double* F, double *D, double* WD)
     {
         ptr->GetGrad(F, D, WD);
     }
 
     void DeletePointer(DensityPurifierBase *ptr)
     {
-        delete ptr->ctx;
         delete ptr;
     };
 

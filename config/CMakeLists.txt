@@ -1,7 +1,4 @@
 # Options
-option(GPU "Enable GPU support" OFF)
-option(LAPACK_VENDOR "BLAS/LAPCK Vendor")
-set(CUSTOM_LIBRARIES "")
 option(WITH_TESTS "Copmile Testsuite" ON)
 
 set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type")

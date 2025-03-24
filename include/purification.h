@@ -17,6 +17,7 @@
 #define PURIFICATION_H_
 #include <cstddef>
 #include <cstdint>
+
 typedef std::size_t size_t;
 typedef std::int32_t int32_t;
 
@@ -25,7 +26,7 @@ enum PurificationMethod
 {
     PURIFICATION_TYPE_NONE = 0,
     PURIFICATION_TYPE_SP2 = 2,
-    PURIFICATION_TYPE_SP2_ACC = 42,
+    PURIFICATION_TYPE_SP2_ACC = 12,
     PURIFICATION_TYPE_MCWEENEY = 3,
     PURIFICATION_TYPE_TRS4 = 4
 };
@@ -53,7 +54,9 @@ enum PurificationPrecision
 ///
 namespace Purification
 {
+    class Context;
     class DensityPurifierBase;
+
     /////////////////////////////////////////////////
     /// \fn DensityPurifierBase PurifySetupFock(const size_t nmo, const double thrPP, const size_t maxit,
     // const int PurificationType=PURIFICATION_TYPE_TC2, const int PurificationMode=PURIFICATION_RUN_DEFAULT,
@@ -74,13 +77,11 @@ namespace Purification
     /// \param[in] printlevel       : the desired print level, 0 = silent, 1 mainly setup information and number of iterations needed,
     ///                               2 detailed timing
     /////////////////////////////////////////////////
-    extern "C" DensityPurifierBase *PurifyFockSetup(const size_t nmo,
-                                                    const double thrPP,
-                                                    const size_t maxit,
+    extern "C" DensityPurifierBase *PurifyFockSetup(Context* ctx, 
+                                                    const size_t nmo,
                                                     const PurificationMethod Type = PURIFICATION_TYPE_SP2,
                                                     const PurificationRunmode Mode = PURIFICATION_RUN_DEFAULT,
-                                                    const PurificationPrecision Precision = PURIFICATION_PRECISION_MIXED,
-                                                    size_t printlevel = 0);
+                                                    const PurificationPrecision Precision = PURIFICATION_PRECISION_MIXED);
 
     /////////////////////////////////////////////////
     /// \fn void SetTranformationMatrix(DensityPurifierBase* ptr,const double* X);
@@ -90,10 +91,12 @@ namespace Purification
     /// \param[inout] ptr          : Pointer to the PurifierObject
     /// \param[in] X               : Transformation Matrix to transform from orthogonal basis and back
     /////////////////////////////////////////////////
-    extern "C" void SetTransformationMatrix(DensityPurifierBase *ptr,
+    extern "C" void SetTransformationMatrix(Context* ctx,
+                                            DensityPurifierBase *ptr,
                                             const double *X);
 
-    extern "C" void SetOrbitalEnergiesMatrix(DensityPurifierBase *ptr,
+    extern "C" void SetOrbitalEnergiesMatrix(Context* ctx,
+                                             DensityPurifierBase *ptr,
                                              const double *oen);
 
     /////////////////////////////////////////////////
@@ -106,17 +109,22 @@ namespace Purification
     /// \param[out] D              : Density Matrix in AO basis
     /// \param[in] elnum           : Number of electrons
     ///////////////////////////////////////////////
-    extern "C" void GetDensityAO(DensityPurifierBase *ptr,
+    extern "C" void GetDensityAO(Context* ctx,   
+                                 DensityPurifierBase *ptr,
                                  const double *F,
                                  double *D,
                                  const double elnum,
                                  int32_t* info);
+    
     /// to be done
-    extern "C" void GetDensityMO(DensityPurifierBase *ptr,
+    extern "C" void GetDensityMO(Context* ctx, 
+                                 DensityPurifierBase *ptr,
                                  const double *F,
                                  double *D,
                                  const double elnum);
-    extern "C" void GetEnergyWDensityAO(DensityPurifierBase *ptr,
+
+    extern "C" void GetEnergyWDensityAO(Context* ctx, 
+                                        DensityPurifierBase *ptr,
                                         const double *Fock,
                                         double *Dens,
                                         double *WDens);

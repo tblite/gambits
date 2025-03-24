@@ -104,7 +104,9 @@ else
   lib_deps += blas_dep
 endif
 
-
+if api_fortran == true
+  has_fort = add_languages('fortran')
+endif
 
 if gpu == true
   arches = get_option('gpu_arch')
