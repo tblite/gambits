@@ -123,7 +123,7 @@ namespace Purification
         double trace_i, frob_i;
         gap_ = guess_->GetGap();
 
-        for (int i = frob_.size() ; i >= 0 ; i--)
+        for (int i = frob_.size()-1 ; i >= 0 ; i--)
         {   
             if (frob_[i] < gamma_ - (gamma_ * gamma_))
             {
