@@ -34,7 +34,7 @@ option(
 option(
   'api_fortran',
   type: 'boolean',
-  value: true,
+  value: false,
   yield: true,
   description: 'Compile a fortran API',
 )
