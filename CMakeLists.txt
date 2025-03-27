@@ -38,6 +38,7 @@ set_target_properties(
   Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/include"
 )
 set(PRE_FLAGS "")
+set(COMPILER_FLAGS "")
 # General configuration information
 add_subdirectory("config")
 
@@ -86,8 +87,8 @@ target_sources(
   ${SRC_FILES}
 )
 
-# LAHVA library target
 add_compile_definitions(${PRE_FLAGS})
+target_compile_options(${PROJECT_NAME}-lib PUBLIC $<$<COMPILE_LANGUAGE:CXX>:  ${COMPILER_FLAGS}>)
 
 target_include_directories(
   "${PROJECT_NAME}-lib"

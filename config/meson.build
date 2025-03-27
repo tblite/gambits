@@ -47,12 +47,17 @@ if lapack_vendor == 'auto'
   if cc_id == 'intel'
     lapack_vendor = 'mkl'
   endif
+ 
+  if build_machine.system() == 'darwin'
+    lapack_vendor = 'apple'
+    
+  endif
 endif
 
 if lapack_vendor == 'mkl'
-  add_project_arguments(['-DW_MKL'], language: ['cpp'])
+  add_project_arguments(['-DW_MKL'], language: 'cpp')
   if gpu == true
-    add_project_arguments(['-DW_MKL'], language: ['cuda'])
+    add_project_arguments(['-DW_MKL'], language:  'cuda')
   endif
   mkl_dep = []
   if cc_id == 'intel'
@@ -80,6 +85,7 @@ elif lapack_vendor == 'openblas'
   lib_deps += openblas_dep
   if not cc.links('external dsytrs; call dsytrs(); end', dependencies: openblas_dep)
     lapack_dep = dependency('lapack', required: false)
+    
     if not lapack_dep.found()
       lapack_dep = cc.find_library('lapack')
     endif
@@ -90,6 +96,15 @@ elif lapack_vendor == 'custom'
   foreach lib: get_option('custom_libraries')
     lib_deps += cc.find_library(lib)
   endforeach
+elif lapack_vendor == 'apple'
+  openblas_dep = dependency('openblas', required: false)
+  if not openblas_dep.found()
+    add_project_link_arguments(['-framework','Accelerate'], language: 'cpp')
+    add_project_arguments(['-D_APPLE'],language: 'cpp') 
+  else
+    lib_deps += openblas_dep
+  endif
+  
 
 else
   lapack_dep = dependency('lapack', required: false)
@@ -102,6 +117,17 @@ else
     blas_dep = cc.find_library('blas')
   endif
   lib_deps += blas_dep
+endif
+if lapack_vendor != 'mkl'
+if cc.has_header('lapack.h')
+  message('LAPACK header found')
+else
+  message('LAPACK not found, using netlib headers')
+  add_project_arguments(['-DNETLIB_HEADER'], language: 'cpp')
+  if gpu == true
+    add_project_arguments(['-DNETLIB_HEADER'], language: 'cuda')
+  endif
+endif
 endif
 
 if api_fortran == true
