@@ -84,9 +84,10 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
     endif()
   
     find_file(LAPACK_HEADER_FILE "lapack.h" PATHS /usr/include /usr/local/include)
-  
+    
     if(LAPACK_HEADER_FILE)
       message(STATUS "Found header file: ${LAPACK_HEADER_FILE}")
+      get_filename_component(LAPACK_HEADER_FILE ${LAPACK_HEADER_FILE} DIRECTORY)
       target_include_directories("${PROJECT_NAME}-lib" PUBLIC "${LAPACK_HEADER_FILE}")
     else()
       message(STATUS "Header file not found")
