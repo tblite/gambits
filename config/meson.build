@@ -131,7 +131,7 @@ endif
 endif
 
 if api_fortran == true
-  has_fort = add_languages('fortran')
+  has_fort = add_languages('fortran', native: false)
 endif
 
 if gpu == true
