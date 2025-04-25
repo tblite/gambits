@@ -22,16 +22,23 @@ namespace Mixers
     public:
         using Run = typename TensorFactory<blas_impl>::RunTime;
         using Timer_ = typename TensorFactory<blas_impl>::Timer;
-        template<typename U>
+        template <typename U>
         using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
-        
+        template <typename U>
+        using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
+
     public:
         MixerBase(const int ndim, const int memory, const double alpha, const int nao);
         ~MixerBase();
 
-        void GetData(io_prec* qvec, const int size) override;
-        void SetData(const io_prec* qvec, const int size) override;
-        void DiffData(const io_prec* qvec, const int size) override;
+        void GetData(io_prec *qvec, const int size) override;
+        void SetData(const io_prec *qvec, const int size) override;
+        void DiffData(const io_prec *qvec, const int size) override;
+    protected:
+        void UpdateGPUBuffer(Vector<T> &vec);
+        void Copy2host(Vector<T> &vec);
+        void UpdateGPUBuffer(Matrix<T> &mat);
+        void Copy2host(Matrix<T> &mat);
 
     protected:
         int ndim_;
@@ -48,7 +55,6 @@ namespace Mixers
         // interacts with the outside world
         Vector<T> q_ = Vector<T>(ndim_, 0.0);
         Vector<T> dq_ = Vector<T>(ndim_, 0.0);
-
     };
 }
 #endif // MIXER_BASE_H

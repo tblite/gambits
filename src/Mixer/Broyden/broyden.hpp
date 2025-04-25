@@ -34,7 +34,6 @@ namespace Mixers
         void Next(const int inter) override;
         float Error(float dummy, int iter) override;
         double Error(double dummy, int iter) override;
-        void ComputeNewQ(int itn, Matrix<T> &c);
         void Reset();
 
     private:

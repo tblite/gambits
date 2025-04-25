@@ -13,8 +13,9 @@ namespace Mixers
 
     template <typename T, typename blas_impl>
     Broyden<T, blas_impl>::Broyden(const int ndim, const int memory, const double alpha, const int nao)
-        : MixerBase<T, blas_impl,T>(ndim, memory, alpha, nao)
-    {}
+        : MixerBase<T, blas_impl, T>(ndim, memory, alpha, nao)
+    {
+    }
 
     template <typename T, typename blas_impl>
     void Broyden<T, blas_impl>::Next(int iter)
@@ -100,7 +101,13 @@ namespace Mixers
 
         // calculate new charges
         this->timer_->push("Calculate new charges");
-        this->ComputeNewQ(itn,c);
+        AddVectors(*(this->blas_rt_), alpha_, this->dq_, this->q_);
+
+        for (int j = std::max(0, itn - memory_); j < itn; j++)
+        {
+            i = j % memory_;
+            AddVectors(*(this->blas_rt_), -omega_[i] * c(i, 0), u_[j], this->q_);
+        }
         this->timer_->pop(); // Calculate new charges
 
         Reset();
@@ -125,98 +132,17 @@ namespace Mixers
     {
     }
 
-    template <>
-    void Broyden<double, cpu_BLAS>::Reset()
+    template <typename T, typename blas_impl>
+    void Broyden<T, blas_impl>::Reset()
     {
-        iget_ = 0;
-        iset_ = 0;
-        idiff_ = 0;
-    };
-
-    template <>
-    void Broyden<float, cpu_BLAS>::Reset()
-    {
-        iget_ = 0;
-        iset_ = 0;
-        idiff_ = 0;
-    };
-
- template <>
-    void Broyden<double, cpu_BLAS>::ComputeNewQ(int itn, Matrix<double>& c)
-    {
-        AddVectors(*(this->blas_rt_), alpha_, this->dq_, this->q_);
-
-        int i=0;
-        for (int j = std::max(0, itn - memory_); j < itn; j++)
-        {
-            i = j % memory_;
-            AddVectors(*(this->blas_rt_), -omega_[i] * c(i, 0), u_[j], this->q_);
-        }
-    };
-
-    template <>
-    void Broyden<float, cpu_BLAS>::ComputeNewQ(int itn,  Matrix<float>& c)
-    {
-        AddVectors(*(this->blas_rt_), alpha_, this->dq_, this->q_);
-
-        int i=0;
-        for (int j = std::max(0, itn - memory_); j < itn; j++)
-        {
-            i = j % memory_;
-            AddVectors(*(this->blas_rt_), -omega_[i] * c(i, 0), u_[j], this->q_);
-        }
+        this->iget_ = 0;
+        this->iset_ = 0;
+        this->idiff_ = 0;
+        this->Copy2host(this->q_);
+        this->Copy2host(this->dq_);
     };
 
 #ifdef _CUDA
-
-    template <>
-    void Broyden<double, gpu_BLAS>::ComputeNewQ(int itn, Matrix<double>& c)
-    {
-        AddVectors(*(this->blas_rt_), alpha_, this->dq_, this->q_);
-
-        int i=0;
-        for (int j = std::max(0, itn - memory_); j < itn; j++)
-        {
-            i = j % memory_;
-            AddVectors(*(this->blas_rt_), -omega_[i] * c(i, 0), u_[j], this->q_);
-        }
-    };
-
-    template <>
-    void Broyden<float, gpu_BLAS>::ComputeNewQ(int itn, Matrix<float>& c)
-    {
-        AddVectors(*(this->blas_rt_), alpha_, this->dq_, this->q_);
-
-        int i=0;
-        for (int j = std::max(0, itn - memory_); j < itn; j++)
-        {
-            i = j % memory_;
-            AddVectors(*(this->blas_rt_), -omega_[i] * c(i, 0), u_[j], this->q_);
-        }
-    };
-
-    template <>
-    void Broyden<double, gpu_BLAS>::Reset()
-    {
-        iget_ = 0;
-        iset_ = 0;
-        idiff_ = 0;
-        q_.copy2host(*(this->blas_rt_));
-        dq_.copy2host(*(this->blas_rt_));
-        this->blas_rt_->synchronize();
-    };
-
-    template <>
-    void Broyden<float, gpu_BLAS>::Reset()
-    {
-        iget_ = 0;
-        iset_ = 0;
-        idiff_ = 0;
-        q_.copy2host(*(this->blas_rt_));
-        dq_.copy2host(*(this->blas_rt_));
-        this->blas_rt_->synchronize();
-    };
-
     template class Broyden<float, gpu_BLAS>;
     template class Broyden<double, gpu_BLAS>;
 #endif
