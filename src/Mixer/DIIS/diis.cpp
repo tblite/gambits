@@ -18,6 +18,11 @@ namespace Mixers
     }
 
     template <typename T, typename blas_impl, typename io_prec>
+    DIIS<T, blas_impl, io_prec>::~DIIS()
+    {
+    }
+
+    template <typename T, typename blas_impl, typename io_prec>
     void DIIS<T, blas_impl, io_prec>::SetQ(io_prec *fock)
     {
 
@@ -30,23 +35,6 @@ namespace Mixers
         {
             CopyVectors(nao_ * nao_, fock, this->q_.data());
         }
-    }
-
-    template <typename T, typename blas_impl, typename io_prec>
-    void DIIS<T, blas_impl, io_prec>::ConstructError(io_prec *fock, io_prec *density, io_prec *overlap)
-    {
-
-        this->timer_->push("Calculate FDS-SDF");
-
-        CopyVectors(nao_ * nao_, fock, Fock_.data());
-        CopyVectors(nao_ * nao_, density, Density_.data());
-        CopyVectors(nao_ * nao_, overlap, Overlap_.data());
-
-        MatrixMatrixProduct(*(this->blas_rt_), Fock_, Density_, temp_, 1, 0, "N", "N");
-        MatrixMatrixProduct(*(this->blas_rt_), temp_, Overlap_, temp2_, 1, 0, "N", "N");
-        AddMatrices(*(this->blas_rt_), temp2_, temp2_, Error_, (T)1.0, (T)-1.0, "N", "T");
-
-        this->timer_->pop(); // Calculate FDS-SDF
     }
 
     template <typename T, typename blas_impl, typename io_prec>
@@ -68,6 +56,28 @@ namespace Mixers
     }
 
     template <typename T, typename blas_impl, typename io_prec>
+    void DIIS<T, blas_impl, io_prec>::ConstructError(io_prec *fock, io_prec *density, io_prec *overlap)
+    {
+
+        this->timer_->push("Calculate FDS-SDF");
+
+        CopyVectors(nao_ * nao_, fock, Fock_.data());
+        CopyVectors(nao_ * nao_, density, Density_.data());
+        CopyVectors(nao_ * nao_, overlap, Overlap_.data());
+
+        this->UpdateGPUBuffer(Fock_);
+        this->UpdateGPUBuffer(Density_);
+        this->UpdateGPUBuffer(Overlap_);
+
+        MatrixMatrixProduct(*(this->blas_rt_), Fock_, Density_, temp_, 1, 0, "N", "N");
+        MatrixMatrixProduct(*(this->blas_rt_), temp_, Overlap_, temp2_, 1, 0, "N", "N");
+        AddMatrices(*(this->blas_rt_), temp2_, temp2_, Error_, (T)1.0, (T)-1.0, "N", "T");
+        this->Copy2host(Error_);
+
+        this->timer_->pop(); // Calculate FDS-SDF
+    }
+
+    template <typename T, typename blas_impl, typename io_prec>
     void DIIS<T, blas_impl, io_prec>::Next(int iter)
     {
 
@@ -77,10 +87,11 @@ namespace Mixers
         if (iter > 2)
         {
             dependency_ = false;
-            for (dependency_place_ = 0; dependency_place_ < dim_-1; dependency_place_++)
+            for (dependency_place_ = 0; dependency_place_ < dim_ - 1; dependency_place_++)
             {
                 ScaleVector(0.0, temp_);
                 AddMatrices(*(this->blas_rt_), E_[dependency_place_], Error_, temp_, (T)1.0, (T)-1.0, "N", "N");
+                this->Copy2host(temp_);
 
                 if (abs(temp_.data()[IndexMaxFromVector(temp_) + 1]) < 1.0e-10)
                 {
@@ -93,24 +104,23 @@ namespace Mixers
 
         dim_ = std::min(memory_, itn - simcount_) + 1;
 
+        // Construct B matrix
+        this->timer_->push("Construct B matrix");
         if (dependency_ == true)
         {
             it1_ = dependency_place_;
             Q_[it1_] = this->q_;
             E_[it1_] = Error_;
 
-            // Construct B matrix
-            this->timer_->push("Construct B matrix");
             B_(it1_ + 1, 0) = -1.0;
 #pragma omp parallel for
             for (int i = 2; i < dim_; i++)
             {
                 for (int j = 2; j < dim_; j++)
                 {
-                    B_(i, j) = cpu::FrobeniusInnerProduct(E_[i - 1], E_[j - 1]); // Doesn't exist for GPU yet
+                    B_(i, j) = cpu::FrobeniusInnerProduct(E_[i - 1], E_[j - 1]);
                 }
             }
-            this->timer_->pop(); // Construct B matrix
         }
         else
         {
@@ -118,17 +128,15 @@ namespace Mixers
             Q_[it1_] = this->q_;
             E_[it1_] = Error_;
 
-            // Construct B matrix
-            this->timer_->push("Construct B matrix");
             B_(it1_ + 1, 0) = -1.0;
 
 #pragma omp parallel for
             for (int j = 1; j < dim_; j++)
             {
-                B_(it1_ + 1, j) = cpu::FrobeniusInnerProduct(E_[it1_], E_[j - 1]); // Doesn't exist for GPU yet
+                B_(it1_ + 1, j) = cpu::FrobeniusInnerProduct(E_[it1_], E_[j - 1]);
             }
-            this->timer_->pop(); // Construct B matrix
         }
+        this->timer_->pop(); // Construct B matrix
 
         if (iter == 2)
         {
@@ -140,7 +148,7 @@ namespace Mixers
         }
 
         // Construct solution vector
-        ScaleVector(*(this->blas_rt_), 0.0, c_);
+        cpu::ScaleVector(0.0, c_);
         c_(0, 0) = -1;
 
         // Solve system of equations
@@ -174,12 +182,22 @@ namespace Mixers
         ScaleVector(*(this->blas_rt_), 0, this->q_);
         for (int i = 1; i < dim_; i++)
         {
-            AddVectors(*(this->blas_rt_), static_cast<double>(c_(i, 0)), Q_[i - 1], this->q_);
+            AddVectors(*(this->blas_rt_), static_cast<T>(c_(i, 0)), Q_[i - 1], this->q_);
         }
-        this->timer_->pop(); // Construct new Fock matrix
+        this->timer_->pop(); // Calculate new Fock matrix
 
         Reset();
         // this->timer_->print_entries();
+    }
+
+    template <typename T, typename blas_impl, typename io_prec>
+    void DIIS<T, blas_impl, io_prec>::Reset()
+    {
+        this->iget_ = 0;
+        this->iset_ = 0;
+        this->idiff_ = 0;
+        ScaleVector(0.0, Error_);
+        this->Copy2host(this->q_);
     }
 
     template <typename T, typename blas_impl, typename io_prec>
@@ -196,96 +214,18 @@ namespace Mixers
         return E_[it1_].data()[index];
     }
 
-    template <typename T, typename blas_impl, typename io_prec>
-    DIIS<T, blas_impl, io_prec>::~DIIS()
-    {
-    }
-
-    template <>
-    void DIIS<double, cpu_BLAS, float>::Reset()
-    {
-        iget_ = 0;
-        iset_ = 0;
-        idiff_ = 0;
-        ScaleVector(0.0, Error_);
-    };
-
-    template <>
-    void DIIS<float, cpu_BLAS, float>::Reset()
-    {
-        iget_ = 0;
-        iset_ = 0;
-        idiff_ = 0;
-        ScaleVector(0.0, Error_);
-    };
-
-    template <>
-    void DIIS<double, cpu_BLAS, double>::Reset()
-    {
-        iget_ = 0;
-        iset_ = 0;
-        idiff_ = 0;
-        ScaleVector(0.0, Error_);
-    };
-
-    template <>
-    void DIIS<float, cpu_BLAS, double>::Reset()
-    {
-        iget_ = 0;
-        iset_ = 0;
-        idiff_ = 0;
-        ScaleVector(0.0, Error_);
-    };
-
 #ifdef _CUDA
-    template <>
-    void DIIS<double, gpu_BLAS, float>::Reset()
-    {
-        iget_ = 0;
-        iset_ = 0;
-        idiff_ = 0;
-        ScaleVector(0.0, Error_);
-        q_.copy2host(*(this->blas_rt_));
-    };
-
-    template <>
-    void DIIS<float, gpu_BLAS, float>::Reset()
-    {
-        iget_ = 0;
-        iset_ = 0;
-        idiff_ = 0;
-        ScaleVector(0.0, Error_);
-        q_.copy2host(*(this->blas_rt_));
-    };
-
-    template <>
-    void DIIS<double, gpu_BLAS, double>::Reset()
-    {
-        iget_ = 0;
-        iset_ = 0;
-        idiff_ = 0;
-        ScaleVector(0.0, Error_);
-        q_.copy2host(*(this->blas_rt_));
-    };
-
-    template <>
-    void DIIS<float, gpu_BLAS, double>::Reset()
-    {
-        iget_ = 0;
-        iset_ = 0;
-        idiff_ = 0;
-        ScaleVector(0.0, Error_);
-        q_.copy2host(*(this->blas_rt_));
-    };
 
     template class DIIS<float, gpu_BLAS, float>;
     template class DIIS<double, gpu_BLAS, float>;
     template class DIIS<float, gpu_BLAS, double>;
     template class DIIS<double, gpu_BLAS, double>;
+
 #endif
 
     template class DIIS<float, cpu_BLAS, float>;
     template class DIIS<double, cpu_BLAS, float>;
     template class DIIS<float, cpu_BLAS, double>;
     template class DIIS<double, cpu_BLAS, double>;
+
 }

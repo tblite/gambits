@@ -5,7 +5,7 @@
 
 namespace Mixers
 {
-using namespace cpuBLAS;
+    using namespace cpuBLAS;
 #ifdef _CUDA
     using namespace gpuBLAS;
 #endif
@@ -25,7 +25,7 @@ using namespace cpuBLAS;
 
     // All functions will be executed on the CPU, since it will be ineficient to perform for various small vectors on the GPU
     template <typename T, typename blas_impl, typename io_prec>
-    void MixerBase<T, blas_impl, io_prec>::GetData(io_prec* q, const int size)
+    void MixerBase<T, blas_impl, io_prec>::GetData(io_prec *q, const int size)
     {
         timer_->push("Get Data");
         Vector<io_prec> qvec(size, q, false);
@@ -35,7 +35,7 @@ using namespace cpuBLAS;
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void MixerBase<T, blas_impl, io_prec>::SetData(const io_prec* q, const int size)
+    void MixerBase<T, blas_impl, io_prec>::SetData(const io_prec *q, const int size)
     {
         timer_->push("Set Data");
         Vector<io_prec> qvec(size, q);
@@ -45,7 +45,7 @@ using namespace cpuBLAS;
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void MixerBase<T, blas_impl, io_prec>::DiffData(const io_prec* q, const int size)
+    void MixerBase<T, blas_impl, io_prec>::DiffData(const io_prec *q, const int size)
     {
         timer_->push("Diff Data");
         Vector<io_prec> qvec(size, q);
@@ -54,6 +54,55 @@ using namespace cpuBLAS;
         idiff_ += qvec.size();
         timer_->pop(); // Diff Data
     }
+
+    template <typename T, typename blas_impl, typename io_prec>
+    inline void MixerBase<T, blas_impl, io_prec>::Copy2host(Vector<T> &vec)
+    {
+#ifdef _CUDA
+        if constexpr (std::is_same<blas_impl, BLASwrap::gpuBLAS::gpu_BLAS>::value)
+        {
+            vec.copy2host(*this->blas_rt_);
+            this->blas_rt_->synchronize();
+        }
+#endif
+    };
+
+    template <typename T, typename blas_impl, typename io_prec>
+    inline void MixerBase<T, blas_impl, io_prec>::UpdateGPUBuffer(Vector<T> &vec)
+    {
+#ifdef _CUDA
+        if constexpr (std::is_same<blas_impl, BLASwrap::gpuBLAS::gpu_BLAS>::value)
+        {
+            vec.updateGPUvalues(*this->blas_rt_);
+            this->blas_rt_->synchronize();
+        }
+#endif
+    };
+
+    template <typename T, typename blas_impl, typename io_prec>
+    inline void MixerBase<T, blas_impl, io_prec>::Copy2host(Matrix<T> &mat)
+    {
+#ifdef _CUDA
+        if constexpr (std::is_same<blas_impl, BLASwrap::gpuBLAS::gpu_BLAS>::value)
+        {
+            mat.copy2host(*this->blas_rt_);
+            this->blas_rt_->synchronize();
+        }
+#endif
+    };
+
+    template <typename T, typename blas_impl, typename io_prec>
+    inline void MixerBase<T, blas_impl, io_prec>::UpdateGPUBuffer(Matrix<T> &mat)
+    {
+#ifdef _CUDA
+        if constexpr (std::is_same<blas_impl, BLASwrap::gpuBLAS::gpu_BLAS>::value)
+        {
+            mat.updateGPUvalues(*this->blas_rt_);
+            this->blas_rt_->synchronize();
+        }
+#endif
+    };
+
 #ifdef _CUDA
     template class MixerBase<float, gpu_BLAS, double>;
     template class MixerBase<double, gpu_BLAS, double>;
