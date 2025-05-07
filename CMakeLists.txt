@@ -74,7 +74,7 @@ endif()
 # Collect subprojects
 if(NOT TARGET "lahva::lahva")
   find_package("lahva" REQUIRED)
-  target_link_libraries("${PROJECT_NAME}-lib" PRIVATE "lahva::lahva")
+  target_link_libraries("${PROJECT_NAME}-lib" PUBLIC "lahva::lahva")
 endif()
 
 # Collect source of the project
@@ -131,7 +131,7 @@ install(
 
 
 # add the testsuite
-#if (WITH_TESTS)
-#  enable_testing()
-#  add_subdirectory("test")
-#endif()
+if (WITH_TESTS)
+  enable_testing()
+  add_subdirectory("test")
+endif()

@@ -48,3 +48,4 @@ gambits_dep = declare_dependency(
 )
 
 install = not (meson.is_subproject() and get_option('default_library') == 'static')
+subdir('test')

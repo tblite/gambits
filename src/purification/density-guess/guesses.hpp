@@ -48,6 +48,12 @@ namespace Purification
             DMPDensityGuess<cpuBLAS::cpu_BLAS>(ndim, blas_rt), Fock_tmp{Shape(ndim, ndim)}  {};
             virtual ~Gershgorin() {};
             void GetInitialDensity(Matrix<double>& F, Matrix<double>& Dens, DensityPurifierBase* base) override;
+            void GetInitialDensity(Matrix<double>& F, Matrix<double>& Dens, int elnum)
+            {
+                GetBoundsGershgorin(F);
+                elnum_ = elnum;
+                GetDensityGuess(F, Dens, elnum);
+            };
             void GetOrbitalEnergies(Vector<double>& oen) {};
         private:
             Matrix<double> Fock_tmp;
@@ -64,6 +70,12 @@ namespace Purification
             GershgorinGPU(size_t ndim, std::shared_ptr<CudaRuntime>& blas_rt) : DMPDensityGuess<gpuBLAS::gpu_BLAS>(ndim, blas_rt), Fock_tmp{Shape(ndim, ndim), *blas_rt}, scratch_(blas_rt->gridSize(ndim, 1)) {cudart_ = blas_rt;};
             virtual ~GershgorinGPU() {};
             void GetInitialDensity(Matrix<double>& F, Matrix<double>& Dens, DensityPurifierBase* base) override;
+            void GetInitialDensity(Matrix<double>& F, Matrix<double>& Dens, int elnum)
+            {
+                GetBoundsGershgorin(F);
+                elnum_ = elnum;
+                GetDensityGuess(F, Dens, elnum);
+            };
             void GetOrbitalEnergies(Vector<double>& oen) {}; 
         private:
             Matrix<double> Fock_tmp;

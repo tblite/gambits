@@ -140,6 +140,7 @@ if gpu == true
   has_nvcc = add_languages('cuda', native: false)
   cuda = dependency('cuda', modules: ['cudart', 'cublas', 'cusolver', 'cusparse'])
   foreach arch : arches
+    message('CUDA arch: @0@'.format(arch))
     if arch == 'native' or arch == 'all'
       add_project_arguments(['-arch=@0@'.format(arch)], language: 'cuda')
     else

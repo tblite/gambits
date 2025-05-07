@@ -33,7 +33,7 @@ namespace Purification
         if (tmp_.size() == 0) tmp_ = Matrix<double>(X_.shape());
         MatrixMatrixProduct(*blas_rt_, Fock, X_, tmp_);
         MatrixMatrixProduct(*blas_rt_, X_, tmp_, Fock, 1.0, 0.0, "T", "N");
-       
+        
         timer_->pop();
     };
 
@@ -84,8 +84,6 @@ namespace Purification
     {   
         timer_->push("AOMO Transform");
         //set size of GPU buffer
-        Fock.copy2host(*blas_rt_);
-        blas_rt_->synchronize();
 
         MatrixMatrixProduct(*blas_rt_, Fock, X_, tmp_);
         MatrixMatrixProduct(*blas_rt_, X_, tmp_, Fock, 1.0, 0.0, "T", "N");
