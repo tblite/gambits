@@ -16,7 +16,7 @@ namespace Purification
         using MyVector = lahva::cpu::Vector<double>;
         std::initializer_list<double> list;
         getFockMO<double>(list);
-        MyMatrix Fock(Shape(6,6), getFockMO<double>());
+        MyMatrix Fock(Shape(6,6), list);
         MyMatrix Dens(Shape(6,6), 0.0 );
 
         std::shared_ptr<CPURuntime> blas_rt = std::make_shared<CPURuntime>();
@@ -45,6 +45,8 @@ namespace Purification
         if (fmin > eig[0])
         {
             std::cout << "Minimum is not lower bound" << std::endl;
+            std::cout << "fmin: " << fmin << std::endl;
+            std::cout << "eig[0]: " << eig[0] << std::endl;
             return 1;
         }
 
@@ -64,7 +66,7 @@ namespace Purification
         using MyVector = lahva::gpu::Vector<double, CudaHostAllocator<double>, CudaDeviceAsyncAllocator<double>>;
         std::initializer_list<double> list;
         getFockMO<double>(list);
-        MyMatrix Fock(Shape(6,6), getFockMO<double>());
+        MyMatrix Fock(Shape(6,6), list);
         MyMatrix Dens(Shape(6,6), 0.0 );
 
         std::shared_ptr<CudaRuntime> blas_rt = std::make_shared<CudaRuntime>();
