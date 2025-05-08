@@ -41,27 +41,8 @@ namespace gpusolver
         cudart_.check_mem((ndim_*ndim_*4+2*ndim_)*sizeof(T)+lwork_+sizeof(T));
         //copy incoming pointer to allocated buffer
         cpu::CopyVectors(Overlap_.size(), Overlap, Overlap_.data());
-        //MyMatrix tmp_ = Overlap_;
-        //std::shared_ptr<CPURuntime> cpu_rt = std::make_shared<CPURuntime>();
-
-        //LAPACKInverterBase<T, cpu_BLAS> lapack(ndim_, cpu_rt);
-        //lapack.SetMatrix(Overlap_.data());
-        //lapack.InvertMatrix();
-        //lapack.GetSQRTInvertedMatrix(Overlap_.data());
-
-        //Overlap_.print();
-
-        //NewtonSchulzInverterBase<T, cpu_BLAS> newton_(ndim_, 20, 1.0e-05, cpu_rt);
-        //newton_.SetMatrix(tmp_.data());
-        //newton_.InvertMatrix();
-        //newton_.GetInvertedMatrix(tmp_.data());
-
-        //tmp_.print();
-
         cpu::CopyVectors(Fock_.size(), Fock, Fock_.data());
         Fock_.updateGPUvalues(cudart_);
-        cpu::CopyVectors(Overlap_.size(), Overlap, Overlap_.data());
-        
         //async copy to device
         Overlap_.updateGPUvalues(cudart_);
         
@@ -141,7 +122,7 @@ namespace gpusolver
         
         //rename routine
        
-        gpuBLAS::Hadamard(cudart_, Fock_, focc_, scratch_);
+        gpuBLAS::HadamardProduct(cudart_, Fock_, focc_, scratch_);
         Dens_.copy2device(cudart_);
         gpuBLAS::MatrixMatrixProduct(cudart_, scratch_, Fock_, Dens_, 1.0, 0.0, "N", "T");
         if (cudart_.criticalMem())
