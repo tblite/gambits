@@ -4,7 +4,7 @@
 #include <string>
 #include <stdexcept>
 #include <vector>
-
+#include <cstring>
 
     class ContextType
     {
@@ -41,8 +41,15 @@
         /// @brief print error to stderr, throw runtime error
         /// @param str : error message
         void error(std::string str)
-        {
-            errors.push_back(error_line + str + "\n");
+        {   if( errors.size() > 0)
+            {
+                errors.push_back(error_line + str + "\n");
+            }
+            else
+            {
+                errors.push_back(error_line + str);
+            }
+            
             error_flag = true;
         }
 
@@ -51,25 +58,28 @@
             return error_flag;   
         }
 
-        void GetMessages(const char* msgs)
+        void GetMessages(char* msgs)
         {
             std::string concat;
             for (auto msg : messages)
             {
                 concat += msg;
             }
-            std::cout << concat << std::endl;
-            msgs = concat.c_str();
+            messages.clear();
+            strcpy(msgs, concat.c_str());
         }
 
-        void GetErrors(const char* errs)
+        void GetErrors(char* errs)
         {
             std::string concat;
             for (auto err : errors)
             {
-                concat += err.c_str();
+                concat += err;
             }
-            errs = concat.c_str();
+            errors.clear();
+            error_flag = false;
+            strcpy(errs, concat.c_str());
+            
         }
 
         /// @brief Constructor for context
