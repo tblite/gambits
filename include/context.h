@@ -3,29 +3,22 @@
 #include <cstddef>
 
 typedef std::size_t size_t;
-#ifdef __cplusplus
-namespace Context
-{
-#endif    
     //forward declaration
-    class Context;
+    class ContextType;
         
-    extern "C" Context* SetupContext(const size_t prlev, const size_t maxit, const double thrP);
+    extern "C" ContextType* SetupContext(const size_t prlev, const size_t maxit, const double thrP);
     
-    extern "C" bool CheckError(Context* ptr);
+    extern "C" bool CheckError(ContextType* ptr);
 
-    extern "C" void GetMessage(Context* ptr, char* msg);
+    extern "C" void GetMessage(ContextType* ptr, char* msg);
 
-    extern "C" void SetPrintLevel(Context* ptr, const size_t prlev);
+    extern "C" void SetPrintLevel(ContextType* ptr, const size_t prlev);
 
-    extern "C" void SetMaxIter(Context* ptr, const size_t maxit);
+    extern "C" void SetMaxIter(ContextType* ptr, const size_t maxit);
 
-    extern "C" void SetThreshold(Context* ptr, const double thrP);
+    extern "C" void SetThreshold(ContextType* ptr, const double thrP);
 
-    extern "C" void GetError(Context* ptr, char* err);
+    extern "C" void GetError(ContextType* ptr, char* err);
 
-    extern "C" void DeleteContext(Context* ptr);
-#ifdef __cplusplus
-} // namespace Context
-#endif
+    extern "C" void DeleteContext(ContextType* ptr);
 #endif

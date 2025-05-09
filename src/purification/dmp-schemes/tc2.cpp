@@ -11,7 +11,7 @@ namespace Purification
     //  ctx->thrPP   : convergece thre_eshold
     //  ctx->maxiter : maximum number of iterations
     template<typename blas_impl>
-    int SP2Niklasson<blas_impl>::Purify(Context::Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum)
+    int SP2Niklasson<blas_impl>::Purify(ContextType* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum)
     {
         this->iter_ += 1;
         double traceP = poly->GetTraceP();
@@ -50,7 +50,7 @@ namespace Purification
     }
 
     template<typename blas_impl>
-    int SP2NiklassonAccelerated<blas_impl>::Purify(Context::Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum)
+    int SP2NiklassonAccelerated<blas_impl>::Purify(ContextType* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum)
     {
         
         gap_ = guess_->GetGap();

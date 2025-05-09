@@ -1,4 +1,5 @@
 #include "base.hpp"
+#include "../utils/context.hpp"
 #include "dmp-schemes/schemes.hpp"
 #include "polynomial-factory/pure/poly.hpp"
 #ifdef _CUDA

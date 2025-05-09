@@ -5,11 +5,8 @@
 #include <stdexcept>
 #include <vector>
 
-namespace Context
-{
-    
 
-    class Context
+    class ContextType
     {
     public:
         // printlevel 0 silent, 1 minimal info, 2 verbose + timings
@@ -79,12 +76,11 @@ namespace Context
         /// @param prlev : printlevel
         /// @param maxit : maxiter
         /// @param thrP : thershold
-        Context(const size_t prlev, const size_t maxit, const double thrP) : prlevel{prlev}, maxiter{(int)maxit}, thrPP{thrP} {
+        ContextType(const size_t prlev, const size_t maxit, const double thrP) : prlevel{prlev}, maxiter{(int)maxit}, thrPP{thrP} {
             
         };
 
         /// @brief destructor for context object
-        ~Context(){};
+        ~ContextType(){};
     };
     
-} // namespace context

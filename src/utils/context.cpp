@@ -1,50 +1,43 @@
 #include "context.hpp"
 #include "context.h"
 
-namespace Context
-{
-    
-    //forward declaration
-    class Context;
         
-    extern "C" Context* SetupContext(const size_t prlev, const size_t maxit, const double thrP)
+    extern "C" ContextType* SetupContext(const size_t prlev, const size_t maxit, const double thrP)
     {
-        return new Context(prlev, maxit, thrP);
+        return new ContextType(prlev, maxit, thrP);
     };
 
-    extern "C" bool CheckError(Context* ptr)
+    extern "C" bool CheckError(ContextType* ptr)
     {
         return ptr->CheckError();
     };
 
-    extern "C" void GetMessage(Context* ptr, char* msg)
+    extern "C" void GetMessage(ContextType* ptr, char* msg)
     {
         ptr->GetMessages(msg);
     };
 
-    extern "C" void SetPrintLevel(Context* ptr, const size_t prlev)
+    extern "C" void SetPrintLevel(ContextType* ptr, const size_t prlev)
     {
         ptr->prlevel = prlev;
     };
 
-    extern "C" void SetMaxIter(Context* ptr, const size_t maxit)
+    extern "C" void SetMaxIter(ContextType* ptr, const size_t maxit)
     {
         ptr->maxiter = maxit;
     };
 
-    extern "C" void SetThreshold(Context* ptr, const double thrP)
+    extern "C" void SetThreshold(ContextType* ptr, const double thrP)
     {
         ptr->thrPP = thrP;
     };
 
-    extern "C" void GetError(Context* ptr, char* err)
+    extern "C" void GetError(ContextType* ptr, char* err)
     {
         ptr->GetErrors(err);
     };
 
-    extern "C" void DeleteContext(Context* ptr)
+    extern "C" void DeleteContext(ContextType* ptr)
     {
         delete ptr;
     };
-
-} // n

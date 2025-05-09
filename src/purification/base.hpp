@@ -4,7 +4,6 @@
 #include "purification.h"
 #include "lahva_wrap.hpp"
 #include "../utils/context.hpp"
-using namespace Context;
 #include "density-guess/guesses.hpp"
 #include "polynomial-factory/base.hpp"
 #include "ao-mo-transform/base.hpp"
@@ -13,7 +12,7 @@ namespace Purification
     class DensityPurifierBase
     {
     public:
-        Context *ctx;
+        ContextType *ctx;
         virtual ~DensityPurifierBase() {};
         mutable double elnum_ = 0;
 

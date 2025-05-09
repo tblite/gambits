@@ -7,7 +7,6 @@
 #include <iostream>
 #include <string>
 
-using namespace Context;
 
 namespace Purification
 {
@@ -51,7 +50,7 @@ namespace Purification
         MyMatrix DensRef(Shape(6, 6), DAO);
         MyMatrix Dens(Shape(6, 6), 0.0);
 
-        Context* ctx;
+        ContextType* ctx;
         ctx = SetupContext(1, 100, 1.0e-7);
     
         if (ctx == nullptr)

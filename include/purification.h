@@ -17,7 +17,6 @@
 #define PURIFICATION_H_
 #include <cstddef>
 #include <cstdint>
-#include "context.h"
 
 
 typedef std::size_t size_t;
@@ -49,7 +48,7 @@ enum PurificationPrecision
 
 
 // forward declaration
-
+class ContextType;
 /// \namespace Purification
 ///
 /// \brief Contains functions related to density matrix builds based on a Fock matrix
@@ -60,11 +59,7 @@ namespace Purification
 #endif
     
     class DensityPurifierBase;
-    #ifdef __cplusplus
-    using Context = Context::Context;
-    #else
-    typedef struct Context Context;
-    #endif
+    
     /////////////////////////////////////////////////
     /// \fn DensityPurifierBase PurifySetupFock(const size_t nmo, const double thrPP, const size_t maxit,
     // const int PurificationType=PURIFICATION_TYPE_TC2, const int PurificationMode=PURIFICATION_RUN_DEFAULT,
@@ -85,7 +80,7 @@ namespace Purification
     /// \param[in] printlevel       : the desired print level, 0 = silent, 1 mainly setup information and number of iterations needed,
     ///                               2 detailed timing
     /////////////////////////////////////////////////
-    extern "C" DensityPurifierBase *SetupPurification(Context* ctx, 
+    extern "C" DensityPurifierBase *SetupPurification(ContextType* ctx, 
                                                     const size_t nmo,
                                                     const PurificationMethod Type = PURIFICATION_TYPE_SP2,
                                                     const PurificationRunmode Mode = PURIFICATION_RUN_DEFAULT,
@@ -99,11 +94,11 @@ namespace Purification
     /// \param[inout] ptr          : Pointer to the PurifierObject
     /// \param[in] X               : Transformation Matrix to transform from orthogonal basis and back
     /////////////////////////////////////////////////
-    extern "C" void SetTransformationMatrix(Context* ctx,
+    extern "C" void SetTransformationMatrix(ContextType* ctx,
                                             DensityPurifierBase *ptr,
                                             const double *X);
 
-    extern "C" void SetOrbitalEnergiesMatrix(Context* ctx,
+    extern "C" void SetOrbitalEnergiesMatrix(ContextType* ctx,
                                              DensityPurifierBase *ptr,
                                              const double *oen);
 
@@ -117,20 +112,20 @@ namespace Purification
     /// \param[out] D              : Density Matrix in AO basis
     /// \param[in] elnum           : Number of electrons
     ///////////////////////////////////////////////
-    extern "C" void GetDensityAO(Context* ctx,   
+    extern "C" void GetDensityAO(ContextType* ctx,   
                                  DensityPurifierBase *ptr,
                                  const double *F,
                                  double *D,
                                  const double elnum);
     
     /// to be done
-    extern "C" void GetDensityMO(Context* ctx, 
+    extern "C" void GetDensityMO(ContextType* ctx, 
                                  DensityPurifierBase *ptr,
                                  const double *F,
                                  double *D,
                                  const double elnum);
 
-    extern "C" void GetEnergyWDensityAO(Context* ctx, 
+    extern "C" void GetEnergyWDensityAO(ContextType* ctx, 
                                         DensityPurifierBase *ptr,
                                         const double *Fock,
                                         double *Dens,

@@ -1,5 +1,6 @@
 
 #include "purification.h"
+#include "../utils/context.hpp"
 #include "lahva_wrap.hpp"
 #include "base.hpp"
 
@@ -24,7 +25,7 @@ namespace Purification
     /// @param PurificationPrecision : Numerical precisin to be used
     /// @param printlevel : printlevel for the library
     /// @return : Pointer to the instatantiated class
-    DensityPurifierBase *SetupPurification(Context* ctx,
+    DensityPurifierBase *SetupPurification(ContextType* ctx,
                                          const size_t nmo, const PurificationMethod PurificationType, 
                                          const PurificationRunmode PurificationMode, const PurificationPrecision Precision)
     {
@@ -71,7 +72,7 @@ namespace Purification
     /// @brief Set transformation Matrix for AO/MO Transform to ptr
     /// @param ptr : Pointer to Class storing X
     /// @param X : pointer to transformation Matrix
-    void SetTransformationMatrix(Context* ctx, DensityPurifierBase *ptr, const double *X)
+    void SetTransformationMatrix(ContextType* ctx, DensityPurifierBase *ptr, const double *X)
     {
         ptr->SetTransformation(X);
     }
@@ -79,7 +80,7 @@ namespace Purification
     /// @brief Set eigenvalues of the Fockian to the internal variable
     /// @param ptr : Pointer to Class storing oen_
     /// @param oen : pointer to transformation Matrix
-    void SetOrbitalEnergiesMatrix(Context* ctx, DensityPurifierBase *ptr, const double *oen)
+    void SetOrbitalEnergiesMatrix(ContextType* ctx, DensityPurifierBase *ptr, const double *oen)
     {
         ptr->SetOrbitalEnergies(oen);
     }
@@ -89,7 +90,7 @@ namespace Purification
     /// @param Fock : Fock Matrix in AO basis
     /// @param Dens : Denisty Matrix returned in AO basis
     /// @param ElNum : number of electron in system
-    void GetDensityAO(Context* ctx, DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum)
+    void GetDensityAO(ContextType* ctx, DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum)
     {
         ptr->GetDensityAO(Fock, Dens, ElNum);
     }
@@ -99,12 +100,12 @@ namespace Purification
         ptr->Reset();
     }
 
-    void GetDensityMO(Context* ctx, DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum)
+    void GetDensityMO(ContextType* ctx, DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum)
     {
         ctx->error("Not implemented yet.");
     }
 
-    void GetEnergyWDensityAO(Context* ctx, DensityPurifierBase *ptr, const double* F, double *D, double* WD)
+    void GetEnergyWDensityAO(ContextType* ctx, DensityPurifierBase *ptr, const double* F, double *D, double* WD)
     {
         ptr->GetGrad(F, D, WD);
     }
