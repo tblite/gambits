@@ -2,14 +2,14 @@
 #include "purification.h"
 #include "lahva_wrap.hpp"
 #include "base.hpp"
-#include "../utils/context.hpp"
+
 
 #include <stdio.h>
 #include <cstring>
 #include <type_traits>
 #include <algorithm>
 
-using namespace context;
+
 /// \namespace Purification
 /// \brief Purification routines
 namespace Purification
@@ -24,7 +24,7 @@ namespace Purification
     /// @param PurificationPrecision : Numerical precisin to be used
     /// @param printlevel : printlevel for the library
     /// @return : Pointer to the instatantiated class
-    DensityPurifierBase *PurifyFockSetup(Context* ctx,
+    DensityPurifierBase *SetupPurification(Context* ctx,
                                          const size_t nmo, const PurificationMethod PurificationType, 
                                          const PurificationRunmode PurificationMode, const PurificationPrecision Precision)
     {
@@ -62,7 +62,6 @@ namespace Purification
                 ctx->error("Compiled without GPU off-load capability.");
 #endif
         }
-        
         // Create context object within method object
         ptr->ctx = ctx;
         // return pointer to method object
@@ -90,9 +89,9 @@ namespace Purification
     /// @param Fock : Fock Matrix in AO basis
     /// @param Dens : Denisty Matrix returned in AO basis
     /// @param ElNum : number of electron in system
-    void GetDensityAO(Context* ctx, DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum, int32_t* info)
+    void GetDensityAO(Context* ctx, DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum)
     {
-        ptr->GetDensityAO(Fock, Dens, ElNum, info);
+        ptr->GetDensityAO(Fock, Dens, ElNum);
     }
 
     void Reset(DensityPurifierBase *ptr)
@@ -102,7 +101,7 @@ namespace Purification
 
     void GetDensityMO(Context* ctx, DensityPurifierBase *ptr, const double *Fock, double *Dens, const double ElNum)
     {
-        ctx->message("Not implemented yet.");
+        ctx->error("Not implemented yet.");
     }
 
     void GetEnergyWDensityAO(Context* ctx, DensityPurifierBase *ptr, const double* F, double *D, double* WD)
@@ -110,7 +109,7 @@ namespace Purification
         ptr->GetGrad(F, D, WD);
     }
 
-    void DeletePointer(DensityPurifierBase *ptr)
+    void DeletePurification(DensityPurifierBase *ptr)
     {
         delete ptr;
     };

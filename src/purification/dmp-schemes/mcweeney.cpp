@@ -10,7 +10,7 @@ namespace Purification
     // thr   : convergece threshold
     // maxit : maximum number of iterations
     template<typename blas_impl>
-    int McWeeney<blas_impl>::Purify(Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum)
+    int McWeeney<blas_impl>::Purify(Context::Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum)
     {
         this->iter_ += 1;
         double traceP = poly->GetTraceP();

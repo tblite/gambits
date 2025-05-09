@@ -246,12 +246,11 @@ namespace Purification
 #endif
 
     template <typename blas_impl>
-    void DensityPurifier<blas_impl>::GetDensityAO(const double *Fock, double *Dens, const double ElNum, int32_t *info)
+    void DensityPurifier<blas_impl>::GetDensityAO(const double *Fock, double *Dens, const double ElNum)
     {
-        *info = 0;
         this->checkGPUmem();
         if (this->ctx->prlevel > 0)
-            printf("Number of electrons: %f \n", ElNum);
+            ctx->message("Number of electrons: " + std::to_string(ElNum));
         elnum_ = ElNum;
         // create Matrix objects based on given pointers for convenience
         SetFock(Fock);
@@ -266,20 +265,16 @@ namespace Purification
         nmatmul = this->dmp_->Purify(this->ctx, poly_, this->elnum_);
 
         // Check if the purifcation converged within the given iterations
-        if ((nmatmul) < this->ctx->maxiter)
+        if ((nmatmul) < this->ctx->maxiter-1)
         {
             if (this->ctx->prlevel > 0)
                 this->ctx->message("| Density matrix purification finished after a total of " + std::to_string(nmatmul) + " matrix multiplies\n");
         }
         else
         {
-            if (this->ctx->prlevel > 0)
-                this->ctx->error("| Density matrix not purified within a total of " + std::to_string(nmatmul) + " matrix multiplies\n");
+            this->ctx->error("| Density matrix not purified within a total of " + std::to_string(nmatmul) + " matrix multiplies\n");
         }
-        if ((nmatmul) == this->ctx->maxiter - 1)
-        {
-            *info = -42;
-        }
+      
         // Retrieve Density Matrix from method object
         poly_->GetDensity(D_);
         // Transform Density to AO basis

@@ -1,7 +1,7 @@
 #include "context.hpp"
 #include "context.h"
 
-namespace context
+namespace Context
 {
     
     //forward declaration

@@ -11,7 +11,7 @@ namespace Purification
     //  thr   : convergece threshold
     //  maxit : maximum number of iterations
     template<typename blas_impl>
-    int TRS4Niklasson<blas_impl>::Purify(Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum)
+    int TRS4Niklasson<blas_impl>::Purify(Context::Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum)
     {
         iter_ += 1;
         // default values for 4th order polynomial

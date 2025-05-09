@@ -1,12 +1,14 @@
 #pragma once
 #include "../lahva_wrap.hpp"
-#include "../context/context.hpp"
+#include "../../utils/context.hpp"
+
 #include "../polynomial-factory/base.hpp"
 #include "../density-guess/guesses.hpp"
 
 //#include "../base.hpp"
 namespace Purification
 {
+    
     class DensityPurifierBase;
     
     template<typename blas_impl>
@@ -16,7 +18,7 @@ namespace Purification
         public:
             DMPSchemeBase() {};
             virtual ~DMPSchemeBase();
-            virtual int Purify(Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum) = 0;
+            virtual int Purify(Context::Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum) = 0;
 
     };
 
@@ -26,7 +28,7 @@ namespace Purification
         public:
             SP2Niklasson(): DMPSchemeBase<blas_impl>() {};
             ~SP2Niklasson() {};
-            int Purify(Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum) override;
+            int Purify(Context::Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum) override;
         
     };
 
@@ -50,7 +52,7 @@ namespace Purification
                 DMPSchemeBase<blas_impl>() {
                 guess_ = guess; timer_ = timer;};
             virtual ~SP2NiklassonAccelerated() {};
-            int Purify(Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum) override;
+            int Purify(Context::Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum) override;
         protected:
             void EigenvalueBounds(); 
     };
@@ -62,7 +64,7 @@ namespace Purification
         public: 
             TRS4Niklasson() : DMPSchemeBase<blas_impl>() {};
             ~TRS4Niklasson() {};
-            int Purify(Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum) override;
+            int Purify(Context::Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum) override;
     };
 
     template<typename blas_impl>
@@ -71,7 +73,7 @@ namespace Purification
         public:
             McWeeney() : DMPSchemeBase<blas_impl>() {};
             ~McWeeney() {};
-            int Purify(Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum) override;
+            int Purify(Context::Context* ctx, std::shared_ptr<PolynomialFactory<blas_impl>>& poly, const double elnum) override;
     };
 
 } // namespace 

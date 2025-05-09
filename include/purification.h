@@ -17,6 +17,8 @@
 #define PURIFICATION_H_
 #include <cstddef>
 #include <cstdint>
+#include "context.h"
+
 
 typedef std::size_t size_t;
 typedef std::int32_t int32_t;
@@ -52,11 +54,17 @@ enum PurificationPrecision
 ///
 /// \brief Contains functions related to density matrix builds based on a Fock matrix
 ///
+#ifdef __cplusplus
 namespace Purification
 {
-    class Context;
+#endif
+    
     class DensityPurifierBase;
-
+    #ifdef __cplusplus
+    using Context = Context::Context;
+    #else
+    typedef struct Context Context;
+    #endif
     /////////////////////////////////////////////////
     /// \fn DensityPurifierBase PurifySetupFock(const size_t nmo, const double thrPP, const size_t maxit,
     // const int PurificationType=PURIFICATION_TYPE_TC2, const int PurificationMode=PURIFICATION_RUN_DEFAULT,
@@ -77,7 +85,7 @@ namespace Purification
     /// \param[in] printlevel       : the desired print level, 0 = silent, 1 mainly setup information and number of iterations needed,
     ///                               2 detailed timing
     /////////////////////////////////////////////////
-    extern "C" DensityPurifierBase *PurifyFockSetup(Context* ctx, 
+    extern "C" DensityPurifierBase *SetupPurification(Context* ctx, 
                                                     const size_t nmo,
                                                     const PurificationMethod Type = PURIFICATION_TYPE_SP2,
                                                     const PurificationRunmode Mode = PURIFICATION_RUN_DEFAULT,
@@ -113,8 +121,7 @@ namespace Purification
                                  DensityPurifierBase *ptr,
                                  const double *F,
                                  double *D,
-                                 const double elnum,
-                                 int32_t* info);
+                                 const double elnum);
     
     /// to be done
     extern "C" void GetDensityMO(Context* ctx, 
@@ -138,7 +145,8 @@ namespace Purification
     ///
     /// \param[inout] ptr          : Pointer to the PurifierObject
     ///////////////////////////////////////////////
-    extern "C" void DeletePointer(DensityPurifierBase *ptr);
-
-} // namespace Puriification
+    extern "C" void DeletePurification(DensityPurifierBase *ptr);
+#ifdef __cplusplus
+} // namespace Purification
+#endif
 #endif

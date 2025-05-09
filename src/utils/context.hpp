@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace context
+namespace Context
 {
     
 
@@ -61,6 +61,7 @@ namespace context
             {
                 concat += msg;
             }
+            std::cout << concat << std::endl;
             msgs = concat.c_str();
         }
 
@@ -78,7 +79,9 @@ namespace context
         /// @param prlev : printlevel
         /// @param maxit : maxiter
         /// @param thrP : thershold
-        Context(const size_t prlev, const size_t maxit, const double thrP) : prlevel{prlev}, maxiter{(int)maxit}, thrPP{thrP} {};
+        Context(const size_t prlev, const size_t maxit, const double thrP) : prlevel{prlev}, maxiter{(int)maxit}, thrPP{thrP} {
+            
+        };
 
         /// @brief destructor for context object
         ~Context(){};

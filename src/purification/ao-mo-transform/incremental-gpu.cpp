@@ -19,8 +19,6 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformAO2MO(Matrix<double> &Fock)
         
         //F_ini_transform = Fock;
         CopyVectors(*blas_rt_, Fock, F_ini_transform); 
-        Fock.copy2host(*blas_rt_);
-        blas_rt_->synchronize();
 
         CopyVectors(*blas_rt_, X_, X_FP32);
         if (blas_rt_->criticalMem())
@@ -133,8 +131,7 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformMO2AO(Matrix<double> &Dens)
         timer_->push("First Transform");
         // copy into the intial one,
         CopyVectors(*blas_rt_, Dens, D_ini);
-
-        
+ 
         MatrixMatrixProduct(*blas_rt_, Dens, X_, tmp_, 1.0, 0.0, "N", "T");
         MatrixMatrixProduct(*blas_rt_, X_, tmp_, Dens, 2.0, 0.0);
 

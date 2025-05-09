@@ -3,7 +3,8 @@
 
 #include "purification.h"
 #include "lahva_wrap.hpp"
-#include "context/context.hpp"
+#include "../utils/context.hpp"
+using namespace Context;
 #include "density-guess/guesses.hpp"
 #include "polynomial-factory/base.hpp"
 #include "ao-mo-transform/base.hpp"
@@ -31,7 +32,7 @@ namespace Purification
         /// @param oen
         virtual void SetOrbitalEnergies(const double *oen) = 0;
 
-        virtual void GetDensityAO(const double *Fock, double *Dens, const double ElNum, int32_t *info) = 0;
+        virtual void GetDensityAO(const double *Fock, double *Dens, const double ElNum) = 0;
         virtual void GetGrad(const double *F, const double *D, double *WD) = 0;
         virtual void Reset() = 0;
     };
@@ -117,7 +118,7 @@ namespace Purification
         /// @return Shape object with density matrix dimensions
         Shape getShape();
 
-        void GetDensityAO(const double *Fock, double *Dens, const double ElNum, int32_t *info) override;
+        void GetDensityAO(const double *Fock, double *Dens, const double ElNum) override;
 
         void GetGrad(const double *F, const double *D, double *WD) override;
 

@@ -41,12 +41,14 @@ template<>
     {
         double trace = 0.0;
         timer_->push("trace");
+        cudart_->setblockSize(128);
         if (grid_v.size() == 0)
         {
             grid_v = Vector<double>(cudart_->gridSize(ndim_ ,1));
         };
         trace = Sum(*cudart_, vec, grid_v);
         timer_->pop();
+        cudart_->setblockSize(512);
         return trace;
     }
 

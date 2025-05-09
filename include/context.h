@@ -3,9 +3,10 @@
 #include <cstddef>
 
 typedef std::size_t size_t;
-namespace context
+#ifdef __cplusplus
+namespace Context
 {
-    
+#endif    
     //forward declaration
     class Context;
         
@@ -24,6 +25,7 @@ namespace context
     extern "C" void GetError(Context* ptr, char* err);
 
     extern "C" void DeleteContext(Context* ptr);
-
-} // namespace context
+#ifdef __cplusplus
+} // namespace Context
+#endif
 #endif

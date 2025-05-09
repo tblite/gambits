@@ -2,9 +2,9 @@
 #include <initializer_list>
 #include "utils.hpp"
 
-#include "../src/purification/ao-mo-transform/base.hpp"
-#include "../src/purification/ao-mo-transform/pure.hpp"
-#include "../src/purification/ao-mo-transform/incremental.hpp"
+#include "../../src/purification/ao-mo-transform/base.hpp"
+#include "../../src/purification/ao-mo-transform/pure.hpp"
+#include "../../src/purification/ao-mo-transform/incremental.hpp"
 
 namespace Purification
 {

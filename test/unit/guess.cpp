@@ -1,7 +1,7 @@
 #include "common-ao.hpp"
 #include "utils.hpp"
 #include <initializer_list>
-#include "../src/purification/density-guess/guesses.hpp"
+#include "../../src/purification/density-guess/guesses.hpp"
 
 namespace Purification
 {
