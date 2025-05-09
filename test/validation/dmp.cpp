@@ -70,10 +70,10 @@ namespace Purification
         SetTransformationMatrix(ctx, purifier, X.data());
 
         GetDensityAO(ctx, purifier, Fock.data(), Dens.data(), 4);
-        char * msg = new char[50];
+        char * msg = new char[200];
         GetMessage(ctx, msg);
-        std::string message(msg);
-        std::cout << message << std::endl;
+        //std::string message(msg);
+        //std::cout << message << std::endl;
         if (CheckError(ctx))
         {
             std::cerr << "Error: Purification failed." << std::endl;
