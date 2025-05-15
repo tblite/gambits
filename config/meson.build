@@ -1,18 +1,3 @@
-# This file is part of tblite.
-# SPDX-Identifier: LGPL-3.0-or-later
-#
-# tblite is free software: you can redistribute it and/or modify it under
-# the terms of the GNU Lesser General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# tblite is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU Lesser General Public License for more details.
-#
-# You should have received a copy of the GNU Lesser General Public License
-# along with tblite.  If not, see <https://www.gnu.org/licenses/>.
 
 os = host_machine.system()
 cc = meson.get_compiler('cpp')
@@ -25,7 +10,6 @@ if cc_id == 'gcc'
 elif cc_id == 'intel'
   add_project_arguments(
     '-traceback',
-    '-static-libgcc',
     language: 'cpp',
   )
 elif cc_id == 'pgi' or cc_id == 'nvidia_hpc'
@@ -38,9 +22,6 @@ elif cc_id == 'pgi' or cc_id == 'nvidia_hpc'
 endif
 
 debug = get_option('buildtype')
-if debug == 'release'
-  add_project_arguments('-DNDEBUG', language: ['cpp', 'cuda'])
-endif
 
 lapack_vendor = get_option('lapack')
 if lapack_vendor == 'auto'
@@ -161,7 +142,7 @@ if gpu == true
 endif
 
 if debug == 'release'
-  add_project_arguments('-DNDEBUG', language: ['cpp'])
+  add_project_arguments('-DNDEBUG', language: 'cpp')
   if gpu == true
     add_project_arguments('-DNDEBUG', language: 'cuda')
   endif
