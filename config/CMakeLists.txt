@@ -96,9 +96,10 @@ else()
 endif()
 
 if(BLA_VENDOR MATCHES OpenBLAS OR BLA_VENDOR MATCHES custom)
-  get_filename_component(LAPACK_LIB "${LAPACK_LIBRARIES}" DIRECTORY)
+  list(GET LAPACK_LIBRARIES 0 LAPACK_LIBRARIES_FIRST)
+  get_filename_component(LAPACK_LIB "${LAPACK_LIBRARIES_FIRST}" DIRECTORY)
   get_filename_component(LAPACK_LIB "${LAPACK_LIB}" DIRECTORY)
-  find_file(LAPACK_HEADER_FILE "lapack.h" PATHS /usr/include /usr/local/include "${LAPACK_LIB}/include" "${LAPACK_LIB}/include/openblas")
+  find_file(LAPACK_HEADER_FILE "lapack.h" PATHS "${LAPACK_LIB}/include" "${LAPACK_LIB}/include/openblas" NO_DEFAULT_PATH)
 
   if(LAPACK_HEADER_FILE)
     message(STATUS "Found header file: ${LAPACK_HEADER_FILE}")
@@ -111,7 +112,7 @@ if(BLA_VENDOR MATCHES OpenBLAS OR BLA_VENDOR MATCHES custom)
 
   get_filename_component(BLAS_LIB "${BLAS_LIBRARIES}" DIRECTORY)
   get_filename_component(BLAS_LIB "${BLAS_LIB}" DIRECTORY)
-  find_file(CBLAS_HDR "cblas.h" /usr/include /usr/local/include "${BLAS_LIB}/include" "${BLAS_LIB}/include/openblas")
+  find_file(CBLAS_HDR "cblas.h" "${BLAS_LIB}/include" "${BLAS_LIB}/include/openblas" NO_DEFAULT_PATH)
 
   if(CBLAS_HDR)
     message(STATUS "Found header file: ${CBLAS_HDR}")
