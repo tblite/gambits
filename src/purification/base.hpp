@@ -100,18 +100,18 @@ namespace Purification
     public:
         /// @brief Set transformation matrix to class variable
         /// @param X
-        void SetTransformation(const double *X);
+        void SetTransformation(const double *X) override;
 
         /// @brief Set vector containing eigenvalues of the Fockian
         /// @param oen
-        void SetOrbitalEnergies(const double *oen);
+        void SetOrbitalEnergies(const double *oen) override;
 
         /// @brief add an etry to teh timer through the class
         /// @param str : Label of timer entry
-        void AddEntryTimer(std::string str);
+        void AddEntryTimer(std::string str) override;
 
         /// @brief Stop last timer entry
-        void StopTimer();
+        void StopTimer() override;
 
         /// @brief Return the shape of the Density matrices
         /// @return Shape object with density matrix dimensions
@@ -121,7 +121,7 @@ namespace Purification
 
         void GetGrad(const double *F, const double *D, double *WD) override;
 
-        void Reset() { trafo_->Reset(); }
+        void Reset() override { trafo_->Reset(); }
 
     protected:
         void checkGPUmem();

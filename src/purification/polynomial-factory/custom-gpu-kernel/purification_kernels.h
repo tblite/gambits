@@ -5,9 +5,6 @@
 
 #ifndef PURIFICATION_KERNELS_H_
 #define PURIFICATION_KERNELS_H_
-#pragma warning(disable : 2282)
-#pragma warning(disable : 815)
-#pragma warning(disable : 858)
 #include "../../lahva_wrap.hpp"
 
 // #define THREADS_PER_BLOCK 512

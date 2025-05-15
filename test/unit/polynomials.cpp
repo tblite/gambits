@@ -18,7 +18,6 @@ namespace Purification
     int PurePoly4()
     {
         using MyMatrix = typename TensorFactory<blas_impl>::template Matrix<double>;
-        using MyVector = typename TensorFactory<blas_impl>::template Vector<double>;
 
         MyMatrix Unit(Shape(6, 6), 0.0);
         for (int i = 0; i < 6; i++)
@@ -68,7 +67,6 @@ namespace Purification
     int PurePoly3()
     {
         using MyMatrix = typename TensorFactory<blas_impl>::template Matrix<double>;
-        using MyVector = typename TensorFactory<blas_impl>::template Vector<double>;
 
         MyMatrix Unit(Shape(6, 6), 0.0);
         for (int i = 0; i < 6; i++)
@@ -116,7 +114,6 @@ namespace Purification
     int PurePoly2()
     {
         using MyMatrix = typename TensorFactory<blas_impl>::template Matrix<double>;
-        using MyVector = typename TensorFactory<blas_impl>::template Vector<double>;
 
         MyMatrix Unit(Shape(6, 6), 0.0);
         for (int i = 0; i < 6; i++)
@@ -165,7 +162,6 @@ namespace Purification
     int MixedPoly4()
     {
         using MyMatrix = typename TensorFactory<blas_impl>::template Matrix<double>;
-        using MyVector = typename TensorFactory<blas_impl>::template Vector<double>;
 
         MyMatrix Unit(Shape(6, 6), 0.0);
         for (int i = 0; i < 6; i++)
@@ -215,7 +211,6 @@ namespace Purification
     int MixedPoly3()
     {
         using MyMatrix = typename TensorFactory<blas_impl>::template Matrix<double>;
-        using MyVector = typename TensorFactory<blas_impl>::template Vector<double>;
 
         MyMatrix Unit(Shape(6, 6), 0.0);
         for (int i = 0; i < 6; i++)
@@ -263,7 +258,6 @@ namespace Purification
     int MixedPoly2()
     {
         using MyMatrix = typename TensorFactory<blas_impl>::template Matrix<double>;
-        using MyVector = typename TensorFactory<blas_impl>::template Vector<double>;
 
         MyMatrix Unit(Shape(6, 6), 0.0);
         for (int i = 0; i < 6; i++)

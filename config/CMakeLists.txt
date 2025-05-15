@@ -7,7 +7,7 @@ set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type")
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
 # No additional arguments for GCC
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "Intel")
-  list(APPEND COMPILER_FLAGS "-traceback" "-static-libgcc" "-static-libstdc++")
+  list(APPEND COMPILER_FLAGS "-traceback")
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "PGI" OR CMAKE_CXX_COMPILER_ID MATCHES "NVIDIA")
   add_compile_options(-Mbackslash -Mallocatable=03 -traceback)
 endif()

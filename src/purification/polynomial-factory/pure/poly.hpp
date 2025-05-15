@@ -27,20 +27,6 @@ namespace Purification
         virtual ~PolynomialFactoryPure();
 
     public:
-        // update routines (return the trace)
-        /////////////////////////////////////////////////
-        /// \fn RaiseOccup2()
-        /// \brief updates P (raising occupation) and returns new traceP
-        /// \details update as: P=2P-P*P, performs no matrix multiply (uses stored matrices)
-        /////////////////////////////////////////////////
-        virtual double RaiseOccup2(double) = 0;
-
-        /////////////////////////////////////////////////
-        /// \fn LowerOccup2()
-        /// \brief updates P (lowering occupation) and returns new traceP
-        /// \details update as: P=P*P, performs no matrix multiply (uses stored matrices)
-        /////////////////////////////////////////////////
-        virtual double LowerOccup2(double) = 0;
 
         void SetDensity(Matrix<double> &D) override;
 
@@ -50,7 +36,7 @@ namespace Purification
         /// \fn double GetTraceP();
         /// \brief Get trace of current P
         /////////////////////////////////////////////////
-        double GetTraceP();
+        double GetTraceP() override;
 
     protected:
         // retrieve matrix trace from GPU
@@ -103,7 +89,7 @@ namespace Purification
         /// \fn double GetPP();
         /// \brief compute P*P and return trace
         /////////////////////////////////////////////////
-        double GetPP(); // compute P*P     (+trace)
+        double GetPP() override; // compute P*P     (+trace)
 
         // update routines (return the trace)
         /////////////////////////////////////////////////

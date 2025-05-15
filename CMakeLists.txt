@@ -56,7 +56,6 @@ if(GPU)
   if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     find_program(CC_BIN ${CMAKE_CXX_COMPILER})
     target_compile_options(${PROJECT_NAME}-lib PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:
-    -qopenmp
     --allow-unsupported-compiler 
     -ccbin 
     ${CC_BIN}

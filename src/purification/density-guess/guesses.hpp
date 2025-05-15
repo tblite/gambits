@@ -54,7 +54,7 @@ namespace Purification
                 elnum_ = elnum;
                 GetDensityGuess(F, Dens, elnum);
             };
-            void GetOrbitalEnergies(Vector<double>& oen) {};
+            void GetOrbitalEnergies(Vector<double>& oen) override {};
         private:
             Matrix<double> Fock_tmp;
             virtual void GetDensityGuess(Matrix<double> &Fock, Matrix<double> &Dens, double elnum);
@@ -76,7 +76,7 @@ namespace Purification
                 elnum_ = elnum;
                 GetDensityGuess(F, Dens, elnum);
             };
-            void GetOrbitalEnergies(Vector<double>& oen) {}; 
+            void GetOrbitalEnergies(Vector<double>& oen) override{}; 
         private:
             Matrix<double> Fock_tmp;
             Vector<double> scratch_;

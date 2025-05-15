@@ -31,7 +31,7 @@ namespace Purification
             virtual void TransformMO2AO(Matrix<double>&) override;
 
             void SetTransformationMatrix(const double *) override;
-            double* GetCoefficients() {return X_.data();};
+            double* GetCoefficients() override {return X_.data();};
 
     };
 } // namespace Purification

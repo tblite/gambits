@@ -9,7 +9,7 @@ namespace Purification
 
     template<>
     AOMOTransformerPure<cpu_BLAS>::AOMOTransformerPure(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer)
-    : AOMOTransformer<cpu_BLAS>(ndim, blas_rt, timer), tmp_{Shape(ndim, ndim)} , X_{Shape(ndim, ndim)}
+    : AOMOTransformer<cpu_BLAS>(ndim, blas_rt, timer),  X_{Shape(ndim, ndim)}, tmp_{Shape(ndim, ndim)} 
     {
         blas_rt_ = blas_rt;
     };

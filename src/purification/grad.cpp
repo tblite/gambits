@@ -57,8 +57,6 @@ namespace Purification
         }
     }
 
-    template void DensityPurifier<gpuBLAS::gpu_BLAS>::GetGrad(const double *F, const double *D, double *WD);
 #endif
-    template void DensityPurifier<cpuBLAS::cpu_BLAS>::GetGrad(const double *F, const double *D, double *WD);
 
 } // namespace Purification
