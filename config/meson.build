@@ -123,7 +123,14 @@ if gpu == true
   arches = get_option('gpu_arch')
 
   has_nvcc = add_languages('cuda', native: false)
-  cuda = dependency('cuda', modules: ['cudart', 'cublas', 'cusolver', 'cusparse'])
+  nvcc = meson.get_compiler('cuda')
+  cublas = nvcc.find_library('cublas')
+  cusolver = nvcc.find_library('cusolver')
+  cusparse = nvcc.find_library('cusparse')
+  lib_deps += cublas
+  lib_deps += cusolver
+  lib_deps += cusparse
+  cuda = dependency('cuda', modules: ['cudart'])
   foreach arch : arches
     message('CUDA arch: @0@'.format(arch))
     if arch == 'native' or arch == 'all'
