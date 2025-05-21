@@ -14,14 +14,13 @@ namespace Purification
 
         Fock_FP32 = Matrix<float>(tmp_.shape());
         D_FP32 = Matrix<float>(tmp_.shape());
-
-        if (fast)
-        {
-            F_ini = Matrix<double>(tmp_.shape());
-            F_ini_transform = Matrix<double>(tmp_.shape());
-            D_ini = Matrix<double>(tmp_.shape());
-            D_ini_transform = Matrix<double>(tmp_.shape());
-        }
+        
+        
+        F_ini = Matrix<double>(tmp_.shape());
+        F_ini_transform = Matrix<double>(tmp_.shape());
+        D_ini = Matrix<double>(tmp_.shape());
+        D_ini_transform = Matrix<double>(tmp_.shape());
+        
 
     };
 
@@ -106,7 +105,7 @@ namespace Purification
             D_ini = Dens;
         
             MatrixMatrixProduct(*blas_rt_, Dens, X_, tmp_, 1.0, 0.0, "N", "T");
-            MatrixMatrixProduct(*blas_rt_, X_, tmp_, Dens, 2.0, 0.0);
+            MatrixMatrixProduct(*blas_rt_, X_, tmp_, Dens, 1.0, 0.0);
 
             D_ini_transform = Dens;
             first_iter = false;
@@ -120,7 +119,7 @@ namespace Purification
             
             CopyVectors(Dens, D_FP32);
             MatrixMatrixProduct(*blas_rt_, D_FP32, X_FP32, tmp_FP32, 1.0, 0.0, "N", "T");
-            MatrixMatrixProduct(*blas_rt_, X_FP32, tmp_FP32, D_FP32, 2.0);
+            MatrixMatrixProduct(*blas_rt_, X_FP32, tmp_FP32, D_FP32, 1.0);
 
             CopyVectors(D_FP32, Dens);
             AddVectors(1.0, D_ini_transform, Dens); 

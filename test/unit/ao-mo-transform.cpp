@@ -77,6 +77,7 @@ namespace Purification
         }
 
         transformer.TransformMO2AO(DensMO);
+        ScaleVector(*blas_rt, 2.0, DensMO);
         if (!checkTensor(DensMO, DensAO, 1.0e-8, "Error when using MO2AO transformation."))
         {
             std::cout << "Error when using pure MO2AO transformation." << std::endl;
@@ -153,6 +154,7 @@ namespace Purification
         }
 
         transformer.TransformMO2AO(DensMO);
+        ScaleVector(*blas_rt, 2.0, DensMO);
         if (!checkTensor(DensMO, DensAO, 1.0e-8, "Error when using MO2AO transformation."))
         {
             std::cout << "Error when using pure MO2AO transformation." << std::endl;
@@ -210,7 +212,7 @@ namespace Purification
         }
 
         transformer.TransformMO2AO(DensMO);
-
+        ScaleVector(*blas_rt, 2.0, DensMO);
         if (!checkTensor(DensMO, DensAO, 1.0e-7, "Error when using MO2AO Incremental transformation."))
         {
             std::cout << "Error when using pure MO2AO transformation." << std::endl;

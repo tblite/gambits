@@ -1,4 +1,6 @@
 #include "linalg.hpp"
+#include "lahva.h"
+#include "lahva.hpp"
 #include "purification.h"
 #include "context.h"
 
@@ -11,6 +13,7 @@
 namespace Purification
 {
     using namespace lahva;
+    using namespace lahva::cpu;
     int test_sp2(PurificationMethod method, PurificationRunmode mode, PurificationPrecision precision)
     
     {
@@ -64,6 +67,7 @@ namespace Purification
         SetTransformationMatrix(ctx, purifier, X.data());
 
         GetDensityAO(ctx, purifier, Fock.data(), Dens.data(), 4);
+        ScaleVector(Dens.size(), 2.0, Dens.data());
         char * msg = new char[200];
         GetMessage(ctx, msg);
         //std::string message(msg);

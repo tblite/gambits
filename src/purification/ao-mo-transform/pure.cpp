@@ -44,7 +44,7 @@ namespace Purification
     {
         timer_->push("MOAO Transform");
         MatrixMatrixProduct(Dens, X_, tmp_, 1.0, 0.0, "N", "T");
-        MatrixMatrixProduct(X_, tmp_, Dens, 2.0, 0.0);
+        MatrixMatrixProduct(X_, tmp_, Dens, 1.0, 0.0);
         timer_->pop();
     };
 
@@ -73,8 +73,13 @@ namespace Purification
     {
         timer_->push("MOAO Transform");
         MatrixMatrixProduct(*blas_rt_, Dens, X_, tmp_, 1.0, 0.0, "N", "T");
-        MatrixMatrixProduct(*blas_rt_, X_, tmp_, Dens, 2.0, 0.0);
+        MatrixMatrixProduct(*blas_rt_, X_, tmp_, Dens, 1.0, 0.0);
         Dens.copy2host(*blas_rt_);
+        if (blas_rt_->criticalMem())
+        {
+            Dens.deallocateGPU(*blas_rt_);
+            X_.deallocateGPU(*blas_rt_);
+        }
         blas_rt_->synchronize();
         timer_->pop();
     };
@@ -87,6 +92,10 @@ namespace Purification
 
         MatrixMatrixProduct(*blas_rt_, Fock, X_, tmp_);
         MatrixMatrixProduct(*blas_rt_, X_, tmp_, Fock, 1.0, 0.0, "T", "N");
+        if (blas_rt_->criticalMem())
+        {
+            X_.deallocateGPU(*blas_rt_);
+        }
         timer_->pop();
     };
 

@@ -79,6 +79,7 @@ namespace Purification
         }
 
         transformer.TransformMO2AO(DensMO);
+        ScaleVector(*blas_rt, 2.0, DensMO);
         DensMO.copy2host(*blas_rt);
         blas_rt->synchronize();
         if (!checkTensor(DensMO, DensAO, 1.0e-8, "Error when using MO2AO transformation."))
@@ -164,6 +165,7 @@ namespace Purification
         }
 
         transformer.TransformMO2AO(DensMO);
+        ScaleVector(*blas_rt, 2.0, DensMO);
         DensMO.copy2host(*blas_rt);
         blas_rt->synchronize();
 
@@ -227,8 +229,9 @@ namespace Purification
         }
 
         transformer.TransformMO2AO(DensMO);
-        
+        ScaleVector(*blas_rt, 2.0, DensMO);
         DensMO.copy2host(*blas_rt);
+        
         blas_rt->synchronize();
 
         if (!checkTensor(DensMO, DensAO, 1.0e-7, "Error when using MO2AO Incremental transformation."))
