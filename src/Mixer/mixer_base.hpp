@@ -32,7 +32,6 @@ namespace Mixers
         ~MixerBase();
 
         void GetData(io_prec *qvec, const int size) override;
-        void SetData(const io_prec *qvec, const int size) override;
         void DiffData(const io_prec *qvec, const int size) override;
     protected:
         void UpdateGPUBuffer(Vector<T> &vec);

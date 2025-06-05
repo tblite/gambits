@@ -18,9 +18,17 @@ namespace Mixers
     }
 
     template <typename T, typename blas_impl>
-    void Broyden<T, blas_impl>::Next(int iter)
+    void Broyden<T, blas_impl>::SetData(const T *q, const int size)
     {
-        if (iter == 2)
+        Vector<T> qvec(size, q);
+        cpuBLAS::CopyVectors(qvec.size(), qvec.data(), &this->q_[this->iset_]);
+        this->iset_ += qvec.size();
+    }
+
+    template <typename T, typename blas_impl>
+    void Broyden<T, blas_impl>::Next(int iter, const T *density)
+    {
+        if (iter == 1)
         {
             CopyVectors(*(this->blas_rt_), this->dq_, dqlast_);
             CopyVectors(*(this->blas_rt_), this->q_, qlast_);
@@ -32,7 +40,7 @@ namespace Mixers
         }
 
         // create omega (weight) for the current iteration
-        const int itn = iter - 2;
+        const int itn = iter - 1;
         const int it1 = (itn - 1) % memory_;
 
         omega_[it1] = std::sqrt(InnerVectorProduct(*(this->blas_rt_), this->dq_, this->dq_));
@@ -115,16 +123,9 @@ namespace Mixers
     }
 
     template <typename T, typename blas_impl>
-    float Broyden<T, blas_impl>::Error(float dummy, int iter)
+    T Broyden<T, blas_impl>::Error(T dummy, int iter)
     {
         return FrobeniusNorm(*(this->blas_rt_), this->dq_) * std::sqrt(1.0 / ndim_);
-    }
-
-    template <typename T, typename blas_impl>
-    double Broyden<T, blas_impl>::Error(double dummy, int iter)
-    {
-        return FrobeniusNorm(*(this->blas_rt_), this->dq_) * std::sqrt(1.0 / ndim_);
-        ;
     }
 
     template <typename T, typename blas_impl>

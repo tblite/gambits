@@ -21,24 +21,27 @@ namespace Mixers
     public:
         Mixer();
         virtual ~Mixer() {};
-        virtual void Next(const int iter) = 0;
+        
+        virtual void Next(const int iter, const double *density) {};
+        virtual void Next(const int iter, const float *density) {};
+        
         virtual float Error(float dummy, int iter) {return (float)-1.0;};
         virtual double Error(double dummy, int iter) {return (double)-1.0;};
+
         virtual void GetData(double* qvec, const int size) {};
-        virtual void SetData(const double* qvec, const int size) {};
-        virtual void DiffData(const double* qvec, const int size) {};
-        
         virtual void GetData(float* qvec, const int size) {};
+
+        virtual void SetData(const double* qvec, const int size) {};
         virtual void SetData(const float* qvec, const int size) {};
+
+        virtual void DiffData(const double* qvec, const int size) {};
         virtual void DiffData(const float* qvec, const int size) {};
 
-        virtual void SetQ(double *fock) {};
-        virtual void SetQ(float *fock) {};
-        
-        virtual void ConstructError(double *fock, double *density, double *overlap) {};
-        virtual void ConstructError(float *fock, float *density, float *overlap) {};
-        virtual void SetError(double *error, const int xerr, const int yerr) {};
-        virtual void SetError(float *error, const int xerr, const int yerr) {};
+        virtual void SetQ(const double* qvec, const int size) {};
+        virtual void SetQ(const float* qvec, const int size) {};
+
+        virtual void SetOverlap(const double *overlap) {};
+        virtual void SetOverlap(const float *overlap) {};
 
     };
 };

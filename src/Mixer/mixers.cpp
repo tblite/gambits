@@ -5,30 +5,87 @@
 
 namespace Mixers
 {
-    Mixer *SetupBroyden(const int ndim, const int memory, const double alpha, const int nao)
-    {
-        return new Broyden<double, cpuBLAS::cpu_BLAS>(ndim, memory, alpha, nao);
-    }
-
-    Mixer *SetupDIIS(const int ndim, const int memory, const double alpha, const int nao, const DIISInternalPrecision prec)
+    Mixer *SetupBroyden(const int ndim, const int memory, const double alpha, const int nao, const Precision prec)
     {
         Mixer * ptr;
         switch(prec)
         {
-            case DIIS_FP32:
-                ptr = new DIIS<float, cpuBLAS::cpu_BLAS, double>(ndim, memory, alpha, nao);
-                break;
-            case DIIS_FP64:
-                ptr = new DIIS<double, cpuBLAS::cpu_BLAS, double>(ndim, memory, alpha, nao);
-                break;
+            case FP32:
+                ptr = new Broyden<float, cpuBLAS::cpu_BLAS>(ndim, memory, alpha, nao);
+            break;
+            case FP64:
+                return new Broyden<double, cpuBLAS::cpu_BLAS>(ndim, memory, alpha, nao);
         }
+
         return ptr;
-        
     }
 
-    void Next(Mixer *ptr, const int iter)
+    Mixer *SetupDIIS(const int ndim, const int memory, const double alpha, const double *overlap, const int nao, DIISRunmode runmode, const Precision io_prec, Precision int_prec)
     {
-        ptr->Next(iter);
+
+        Mixer * ptr;
+
+        if (runmode == DIIS_RUNMODE_DEFAULT)
+        {
+            if (nao > 2500)
+                #ifdef _CUDA
+                    runmode = DIIS_RUNMODE_GPU;
+                #else
+                    runmode = DIIS_RUNMODE_CPU;
+                #endif
+            else
+                runmode = DIIS_RUNMODE_CPU;
+        }
+        #ifndef _CUDA
+        else if (runmode == DIIS_RUNMODE_GPU)
+        {
+
+            std::cout << "DIIS GPU mode is not supported in this build. Please compile with CUDA support to use GPU. For now, using CPU." << std::endl;
+            runmode = DIIS_RUNMODE_CPU;
+        }
+        #endif
+
+        switch(runmode)
+        {
+            case DIIS_RUNMODE_CPU:
+                if (int_prec == FP32 && io_prec == FP64)
+                    ptr = new DIIS<float, cpuBLAS::cpu_BLAS, double>(ndim, memory, alpha, nao);
+                else if (int_prec == FP32 && io_prec == FP32)
+                    ptr = new DIIS<float, cpuBLAS::cpu_BLAS, float>(ndim, memory, alpha, nao);
+                else if (int_prec == FP64 && io_prec == FP64)
+                    ptr = new DIIS<double, cpuBLAS::cpu_BLAS, double>(ndim, memory, alpha, nao);
+                else if (int_prec == FP64 && io_prec == FP32)
+                    ptr = new DIIS<double, cpuBLAS::cpu_BLAS, float>(ndim, memory, alpha, nao);
+            break;
+
+            #ifdef _CUDA
+                case DIIS_RUNMODE_GPU:
+                    if (int_prec == FP32 && io_prec == FP64)
+                        ptr = new DIIS<float, gpuBLAS::gpu_BLAS, double>(ndim, memory, alpha, nao);
+                    else if (int_prec == FP32 && io_prec == FP32)
+                        ptr = new DIIS<float, gpuBLAS::gpu_BLAS, float>(ndim, memory, alpha, nao);
+                    else if (int_prec == FP64 && io_prec == FP64)
+                        ptr = new DIIS<double, gpuBLAS::gpu_BLAS, double>(ndim, memory, alpha, nao);
+                    else if (int_prec == FP64 && io_prec == FP32)
+                        ptr = new DIIS<double, gpuBLAS::gpu_BLAS, float>(ndim, memory, alpha, nao);
+                    break;
+            #endif
+
+        }
+
+        ptr->SetOverlap(overlap);
+
+        return ptr;
+    }
+
+    void NextDP(Mixer *ptr, const int iter, const double *density)
+    {
+        ptr->Next(iter, density);
+    }
+
+    void NextSP(Mixer *ptr, const int iter, const float *density)
+    {
+        ptr->Next(iter, density);
     }
 
     void Destroy(Mixer *ptr)
@@ -61,27 +118,6 @@ namespace Mixers
     void DiffDataSP(Mixer *ptr, const float *qvec, const int size)
     {   
         ptr->DiffData(qvec, size);
-    }
-
-    void SetQDP(Mixer *ptr, double *fock) {
-        ptr->SetQ(fock);
-    }
-    void SetQSP(Mixer *ptr, float *fock) {
-        ptr->SetQ(fock);
-    }
-
-    void ConstructErrorDP(Mixer *ptr, double *fock, double *density, double *overlap) {
-        ptr->ConstructError(fock, density, overlap);
-    }
-    void ConstructErrorSP(Mixer *ptr, float *fock, float *density, float *overlap) {
-        ptr->ConstructError(fock, density, overlap);
-    }
-
-    void SetErrorDP(Mixer *ptr, double *error, const int xerr, const int yerr) {
-        ptr->SetError(error, xerr, yerr);
-    }
-    void SetErrorSP(Mixer *ptr, float *error, const int xerr, const int yerr) {
-        ptr->SetError(error, xerr, yerr);
     }
 
     double GetErrorDP(Mixer *ptr, const int iter, const double dummy)
