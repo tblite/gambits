@@ -32,11 +32,11 @@ namespace Mixers
         DIIS(const int ndim, const int memory, const double alpha, const int nao);
         ~DIIS();
 
-        void Next(const int inter) override;
+        void Next(const int inter, const io_prec *density) override;
         io_prec Error(io_prec dummy, const int iter) override;
-        void SetQ(io_prec *fock) override;
-        void ConstructError(io_prec *fock, io_prec *density, io_prec *overlap) override;
-        void SetError(io_prec *error, const int xerr, const int yerr) override;
+        void SetData(const io_prec *q, const int size) override;
+        void ConstructError();
+        void SetOverlap(const io_prec *overlap) override;
         void Reset();
 
     private:

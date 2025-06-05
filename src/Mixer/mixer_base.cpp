@@ -35,16 +35,6 @@ namespace Mixers
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void MixerBase<T, blas_impl, io_prec>::SetData(const io_prec *q, const int size)
-    {
-        timer_->push("Set Data");
-        Vector<io_prec> qvec(size, q);
-        cpuBLAS::CopyVectors(qvec.size(), qvec.data(), &q_[iset_]);
-        iset_ += qvec.size();
-        timer_->pop(); // Set Data
-    }
-
-    template <typename T, typename blas_impl, typename io_prec>
     void MixerBase<T, blas_impl, io_prec>::DiffData(const io_prec *q, const int size)
     {
         timer_->push("Diff Data");

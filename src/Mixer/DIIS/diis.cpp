@@ -23,51 +23,34 @@ namespace Mixers
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void DIIS<T, blas_impl, io_prec>::SetQ(io_prec *fock)
+    void DIIS<T, blas_impl, io_prec>::SetData(const io_prec *q, const int size)
     {
-
         if (first_ == true)
         {
-            CopyVectors(nao_ * nao_, fock, Fock1_.data());
+            cpuBLAS::CopyVectors(size, q, Fock1_.data());
+            this->UpdateGPUBuffer(Fock1_);
             first_ = false;
         }
         else
         {
-            CopyVectors(nao_ * nao_, fock, this->q_.data());
+            cpuBLAS::CopyVectors(size, q, Fock_.data());
+            cpuBLAS::CopyVectors(size, q, this->q_.data());
+            this->UpdateGPUBuffer(Fock_);
         }
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void DIIS<T, blas_impl, io_prec>::SetError(io_prec *error, const int xerr, const int yerr)
+    void DIIS<T, blas_impl, io_prec>::SetOverlap(const io_prec *overlap)
     {
-
-        this->timer_->push("Set error vector");
-
-        if (first_ == true)
-        {
-            Error_ = Matrix<T>(Shape(xerr, yerr));
-        }
-        else
-        {
-            CopyVectors(xerr * yerr, error, Error_.data());
-        }
-
-        this->timer_->pop(); // Set error vector
+        cpuBLAS::CopyVectors(Overlap_.size(), overlap, Overlap_.data());
+        this->UpdateGPUBuffer(Overlap_);
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void DIIS<T, blas_impl, io_prec>::ConstructError(io_prec *fock, io_prec *density, io_prec *overlap)
+    void DIIS<T, blas_impl, io_prec>::ConstructError()
     {
 
         this->timer_->push("Calculate FDS-SDF");
-
-        CopyVectors(nao_ * nao_, fock, Fock_.data());
-        CopyVectors(nao_ * nao_, density, Density_.data());
-        CopyVectors(nao_ * nao_, overlap, Overlap_.data());
-
-        this->UpdateGPUBuffer(Fock_);
-        this->UpdateGPUBuffer(Density_);
-        this->UpdateGPUBuffer(Overlap_);
 
         MatrixMatrixProduct(*(this->blas_rt_), Fock_, Density_, temp_, 1, 0, "N", "N");
         MatrixMatrixProduct(*(this->blas_rt_), temp_, Overlap_, temp2_, 1, 0, "N", "N");
@@ -78,10 +61,14 @@ namespace Mixers
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void DIIS<T, blas_impl, io_prec>::Next(int iter)
+    void DIIS<T, blas_impl, io_prec>::Next(int iter, const io_prec *density)
     {
 
         const int itn = iter - 1;
+
+        CopyVectors(nao_ * nao_, density, Density_.data());
+        this->UpdateGPUBuffer(Density_);
+        ConstructError();
 
         // Check if the error vectors are too similar which could lead to convergence issues
         if (iter > 2)
@@ -140,9 +127,8 @@ namespace Mixers
 
         if (iter == 2)
         {
-            double factor = 0.5;
-            ScaleVector(*(this->blas_rt_), factor, this->q_);
-            AddVectors(*(this->blas_rt_), 1 - factor, Fock1_, this->q_);
+            ScaleVector(*(this->blas_rt_), alpha_, this->q_);
+            AddVectors(*(this->blas_rt_), 1 - alpha_, Fock1_, this->q_);
             Reset();
             return;
         }

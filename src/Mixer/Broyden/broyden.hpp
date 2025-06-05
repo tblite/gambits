@@ -31,9 +31,9 @@ namespace Mixers
         Broyden(const int ndim, const int memory, const double alpha, const int nao);
         ~Broyden();
 
-        void Next(const int inter) override;
-        float Error(float dummy, int iter) override;
-        double Error(double dummy, int iter) override;
+        void SetData(const T *qvec, const int size) override;
+        void Next(const int iter, const T *density) override;
+        T Error(T dummy, int iter) override;
         void Reset();
 
     private:
