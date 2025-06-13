@@ -97,7 +97,7 @@ namespace Mixers
         {
             it1_ = dependency_place_;
             Q_[it1_] = this->q_;
-            E_[it1_] = Error_;
+            CopyVectors(Error_, E_[it1_]);
 
             B_(it1_ + 1, 0) = -1.0;
 #pragma omp parallel for
@@ -113,8 +113,8 @@ namespace Mixers
         {
             it1_ = (itn - simcount_ - 1) % memory_;
             Q_[it1_] = this->q_;
-            E_[it1_] = Error_;
-
+            CopyVectors(Error_, E_[it1_]);
+            
             B_(it1_ + 1, 0) = -1.0;
 
 #pragma omp parallel for
