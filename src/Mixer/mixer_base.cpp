@@ -25,24 +25,30 @@ namespace Mixers
 
     // All functions will be executed on the CPU, since it will be ineficient to perform for various small vectors on the GPU
     template <typename T, typename blas_impl, typename io_prec>
-    void MixerBase<T, blas_impl, io_prec>::GetData(io_prec *q, const int size)
+    void MixerBase<T, blas_impl, io_prec>::GetData(ContextType* ctx, io_prec *q, const int size)
     {
-        timer_->push("Get Data");
+        timer_->push("Get data");
         Vector<io_prec> qvec(size, q, false);
         cpuBLAS::CopyVectors(qvec.size(), &q_[iget_], qvec.data());
         iget_ += qvec.size();
-        timer_->pop(); // Get Data
+        timer_->pop(); // Get data
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void MixerBase<T, blas_impl, io_prec>::DiffData(const io_prec *q, const int size)
+    void MixerBase<T, blas_impl, io_prec>::DiffData(ContextType* ctx, const io_prec *q, const int size)
     {
-        timer_->push("Diff Data");
+        timer_->push("Diff data");
         Vector<io_prec> qvec(size, q);
         cpuBLAS::CopyVectors(qvec.size(), qvec.data(), &dq_[idiff_]);
         cpuBLAS::AddVectors(qvec.size(), -1, &q_[idiff_], &dq_[idiff_]);
         idiff_ += qvec.size();
-        timer_->pop(); // Diff Data
+        timer_->pop(); // Diff data
+    }
+
+    template <typename T, typename blas_impl, typename io_prec>
+    void MixerBase<T, blas_impl, io_prec>::GetTimings(ContextType* ctx)
+    {
+        ctx->message(this->timer_->print_entries());
     }
 
     template <typename T, typename blas_impl, typename io_prec>

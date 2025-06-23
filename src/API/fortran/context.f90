@@ -73,16 +73,32 @@ contains
    subroutine setup(self, verbosity, maxiter, threshold)
       class(gambits_context_type) :: self
       integer(c_size_t), intent(in) :: verbosity
-      integer(c_size_t), intent(in) :: maxiter
-      real(c_double), intent(in) :: threshold
-      self%ptr = SetupContext(verbosity, maxiter, threshold)
+      integer(c_size_t), intent(in), optional :: maxiter
+      real(c_double), intent(in), optional :: threshold
+
+      integer(c_size_t) :: maxit
+      real(c_double) :: thres
+
+      if (present(maxiter)) then
+         maxit = maxiter
+      else
+         maxit = int(0, kind=c_size_t)
+      end if
+
+      if (present(threshold)) then
+         thres = threshold
+      else
+         thres = real(0.0, kind=c_double)
+      end if
+
+      self%ptr = SetupContext(verbosity, maxit, thres)
    end subroutine setup
 
    subroutine get_message(self, msg)
       class(gambits_context_type) :: self
       character(len=:), allocatable, intent(out) :: msg
       character(kind=c_char, len= :), allocatable :: msg_tmp
-      allocate(character(len=256) :: msg_tmp)
+      allocate(character(len=512) :: msg_tmp)
       call GetMessage(self%ptr, msg_tmp)
       call c_f_character(msg_tmp, msg)
    end subroutine get_message
@@ -91,7 +107,7 @@ contains
       class(gambits_context_type) :: self
       character(len=:), allocatable, intent(out) :: err
       character(kind=c_char, len=:), allocatable :: err_tmp
-      allocate(character(len=256) :: err_tmp)
+      allocate(character(len=512) :: err_tmp)
       call GetError(self%ptr, err_tmp)
       call c_f_character(err_tmp, err)
    end subroutine get_error

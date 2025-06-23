@@ -5,7 +5,7 @@
 
 namespace Mixers
 {
-    Mixer *SetupBroyden(const int ndim, const int memory, const double alpha, const int nao, const Precision prec)
+    Mixer *SetupBroyden(ContextType* ctx, const int ndim, const int memory, const double alpha, const int nao, const Precision prec)
     {
         Mixer * ptr;
         switch(prec)
@@ -16,11 +16,11 @@ namespace Mixers
             case FP64:
                 return new Broyden<double, cpuBLAS::cpu_BLAS>(ndim, memory, alpha, nao);
         }
-
+        
         return ptr;
     }
 
-    Mixer *SetupDIIS(const int ndim, const int memory, const double alpha, const double *overlap, const int nao, DIISRunmode runmode, const Precision io_prec, Precision int_prec)
+    Mixer *SetupDIIS(ContextType* ctx, const int ndim, const int memory, const double alpha, const double *overlap, const int nao, DIISRunmode runmode, const Precision io_prec, Precision int_prec)
     {
 
         Mixer * ptr;
@@ -39,8 +39,7 @@ namespace Mixers
         #ifndef _CUDA
         else if (runmode == DIIS_RUNMODE_GPU)
         {
-
-            std::cout << "DIIS GPU mode is not supported in this build. Please compile with CUDA support to use GPU. For now, using CPU." << std::endl;
+            ctx->error("This GAMBITS build does not support GPU acceleration. Rebuild from source with gpu support.");
             runmode = DIIS_RUNMODE_CPU;
         }
         #endif
@@ -73,60 +72,65 @@ namespace Mixers
 
         }
 
-        ptr->SetOverlap(overlap);
+        ptr->SetOverlap(ctx, overlap);
 
         return ptr;
     }
 
-    void NextDP(Mixer *ptr, const int iter, const double *density)
+    void NextDP(ContextType* ctx, Mixer *ptr, const int iter, const double *density)
     {
-        ptr->Next(iter, density);
+        ptr->Next(ctx, iter, density);
     }
 
-    void NextSP(Mixer *ptr, const int iter, const float *density)
+    void NextSP(ContextType* ctx, Mixer *ptr, const int iter, const float *density)
     {
-        ptr->Next(iter, density);
+        ptr->Next(ctx, iter, density);
     }
 
-    void Destroy(Mixer *ptr)
+    void Destroy(ContextType* ctx, Mixer *ptr)
     {
         delete ptr;
     }
 
-    void GetDataDP(Mixer *ptr, double *qvec, const int size)
+    void GetDataDP(ContextType* ctx, Mixer *ptr, double *qvec, const int size)
     {   
-        ptr->GetData(qvec, size);
+        ptr->GetData(ctx, qvec, size);
     }
-    void GetDataSP(Mixer *ptr, float *qvec, const int size)
+    void GetDataSP(ContextType* ctx, Mixer *ptr, float *qvec, const int size)
     {   
-        ptr->GetData(qvec, size);
+        ptr->GetData(ctx, qvec, size);
     }
 
-    void SetDataDP(Mixer *ptr, const double *qvec, const int size)
+    void SetDataDP(ContextType* ctx, Mixer *ptr, const double *qvec, const int size)
     {
-        ptr->SetData(qvec, size);
+        ptr->SetData(ctx, qvec, size);
     }
-    void SetDataSP(Mixer *ptr, const float *qvec, const int size)
+    void SetDataSP(ContextType* ctx, Mixer *ptr, const float *qvec, const int size)
     {
-        ptr->SetData(qvec, size);
+        ptr->SetData(ctx, qvec, size);
     }
 
-    void DiffDataDP(Mixer *ptr, const double *qvec, const int size)
+    void DiffDataDP(ContextType* ctx, Mixer *ptr, const double *qvec, const int size)
     {   
-        ptr->DiffData(qvec, size);
+        ptr->DiffData(ctx, qvec, size);
     }
-    void DiffDataSP(Mixer *ptr, const float *qvec, const int size)
+    void DiffDataSP(ContextType* ctx, Mixer *ptr, const float *qvec, const int size)
     {   
-        ptr->DiffData(qvec, size);
+        ptr->DiffData(ctx, qvec, size);
     }
 
-    double GetErrorDP(Mixer *ptr, const int iter, const double dummy)
+    double GetErrorDP(ContextType* ctx, Mixer *ptr, const int iter, const double dummy)
     {        
-        return ptr->Error(dummy, iter);
+        return ptr->Error(ctx, dummy, iter);
     }
-    float GetErrorSP(Mixer *ptr, const int iter, const float dummy)
+    float GetErrorSP(ContextType* ctx, Mixer *ptr, const int iter, const float dummy)
     {
-        return ptr->Error(dummy, iter);
+        return ptr->Error(ctx, dummy, iter);
     }
 
+    void GetTiming(ContextType* ctx, Mixer *ptr)
+    {
+        ptr->GetTimings(ctx);
+    }
+    
 }
