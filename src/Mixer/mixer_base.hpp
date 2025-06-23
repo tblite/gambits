@@ -31,8 +31,9 @@ namespace Mixers
         MixerBase(const int ndim, const int memory, const double alpha, const int nao);
         ~MixerBase();
 
-        void GetData(io_prec *qvec, const int size) override;
-        void DiffData(const io_prec *qvec, const int size) override;
+        void GetData(ContextType* ctx, io_prec *qvec, const int size) override;
+        void DiffData(ContextType* ctx, const io_prec *qvec, const int size) override;
+        void GetTimings(ContextType* ctx) override;
     protected:
         void UpdateGPUBuffer(Vector<T> &vec);
         void Copy2host(Vector<T> &vec);

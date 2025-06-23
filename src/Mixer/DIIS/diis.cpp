@@ -23,8 +23,9 @@ namespace Mixers
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void DIIS<T, blas_impl, io_prec>::SetData(const io_prec *q, const int size)
+    void DIIS<T, blas_impl, io_prec>::SetData(ContextType* ctx, const io_prec *q, const int size)
     {
+        this->timer_->push("Set data");
         if (first_ == true)
         {
             cpuBLAS::CopyVectors(size, q, Fock1_.data());
@@ -37,10 +38,11 @@ namespace Mixers
             cpuBLAS::CopyVectors(size, q, this->q_.data());
             this->UpdateGPUBuffer(Fock_);
         }
+        this->timer_->pop(); // Set data
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void DIIS<T, blas_impl, io_prec>::SetOverlap(const io_prec *overlap)
+    void DIIS<T, blas_impl, io_prec>::SetOverlap(ContextType* ctx, const io_prec *overlap)
     {
         cpuBLAS::CopyVectors(Overlap_.size(), overlap, Overlap_.data());
         this->UpdateGPUBuffer(Overlap_);
@@ -50,27 +52,29 @@ namespace Mixers
     void DIIS<T, blas_impl, io_prec>::ConstructError()
     {
 
-        this->timer_->push("Calculate FDS-SDF");
+        this->timer_->push("FDS-SDF");
 
         MatrixMatrixProduct(*(this->blas_rt_), Fock_, Density_, temp_, 1, 0, "N", "N");
         MatrixMatrixProduct(*(this->blas_rt_), temp_, Overlap_, temp2_, 1, 0, "N", "N");
         AddMatrices(*(this->blas_rt_), temp2_, temp2_, Error_, (T)1.0, (T)-1.0, "N", "T");
         this->Copy2host(Error_);
 
-        this->timer_->pop(); // Calculate FDS-SDF
+        this->timer_->pop(); // FDS-SDF
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    void DIIS<T, blas_impl, io_prec>::Next(int iter, const io_prec *density)
+    void DIIS<T, blas_impl, io_prec>::Next(ContextType* ctx, int iter, const io_prec *density)
     {
-
         const int itn = iter - 1;
 
+        this->timer_->push("Set data");
         CopyVectors(nao_ * nao_, density, Density_.data());
         this->UpdateGPUBuffer(Density_);
+        this->timer_->pop(); // Set data
         ConstructError();
 
         // Check if the error vectors are too similar which could lead to convergence issues
+        this->timer_->push("Similarity");
         if (iter > 2)
         {
             dependency_ = false;
@@ -88,11 +92,12 @@ namespace Mixers
                 }
             }
         }
+        this->timer_->pop(); // Similarity
 
         dim_ = std::min(memory_, itn - simcount_) + 1;
 
-        // Construct B matrix
-        this->timer_->push("Construct B matrix");
+        // B matrix
+        this->timer_->push("B matrix");
         if (dependency_ == true)
         {
             it1_ = dependency_place_;
@@ -125,10 +130,14 @@ namespace Mixers
         }
         this->timer_->pop(); // Construct B matrix
 
+        // Damping
         if (iter == 2)
         {
+            this->timer_->push("Damping");
             ScaleVector(*(this->blas_rt_), alpha_, this->q_);
             AddVectors(*(this->blas_rt_), 1 - alpha_, Fock1_, this->q_);
+            this->timer_->pop(); // Damping
+
             Reset();
             return;
         }
@@ -138,7 +147,7 @@ namespace Mixers
         c_(0, 0) = -1;
 
         // Solve system of equations
-        this->timer_->push("Solve system of equations");
+        this->timer_->push("Solve");
         if (itn - simcount_ < memory_)
         { // B is not full so a smaller matrix must be used for the LAPACK call
             LowTriMatrix<T> Bsmall(Shape(dim_, dim_), 0.0);
@@ -161,19 +170,18 @@ namespace Mixers
             CopyVectors(B_, Bcopy_);
             SolveSymSysLinEquations(Bcopy_, c_);
         }
-        this->timer_->pop(); // Solve system of equations
+        this->timer_->pop(); // Solve
 
         // Calculate new Fock matrix
-        this->timer_->push("Calculate new Fock matrix");
+        this->timer_->push("New Fock");
         ScaleVector(*(this->blas_rt_), 0, this->q_);
         for (int i = 1; i < dim_; i++)
         {
             AddVectors(*(this->blas_rt_), static_cast<T>(c_(i, 0)), Q_[i - 1], this->q_);
         }
-        this->timer_->pop(); // Calculate new Fock matrix
+        this->timer_->pop(); // New Fock
 
         Reset();
-        // this->timer_->print_entries();
     }
 
     template <typename T, typename blas_impl, typename io_prec>
@@ -187,17 +195,24 @@ namespace Mixers
     }
 
     template <typename T, typename blas_impl, typename io_prec>
-    io_prec DIIS<T, blas_impl, io_prec>::Error(io_prec dummy, const int iter)
+    io_prec DIIS<T, blas_impl, io_prec>::Error(ContextType* ctx, io_prec dummy, const int iter)
     {
-
+        this->timer_->push("Error calc");
+        T error;
+        
         if (iter == 1)
         {
-            return FrobeniusNorm(*(this->blas_rt_), this->dq_) * std::sqrt(1.0 / ndim_);
+            error = FrobeniusNorm(*(this->blas_rt_), this->dq_) * std::sqrt(1.0 / ndim_);
+        }
+        else 
+        {
+            int index;
+            index = IndexMaxFromVector(E_[it1_]);
+            error = E_[it1_].data()[index];
         }
 
-        int index;
-        index = IndexMaxFromVector(E_[it1_]);
-        return E_[it1_].data()[index];
+        this->timer_->pop(); // Error calc
+        return error;
     }
 
 #ifdef _CUDA

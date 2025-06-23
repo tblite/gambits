@@ -18,34 +18,40 @@ namespace Mixers
     }
 
     template <typename T, typename blas_impl>
-    void Broyden<T, blas_impl>::SetData(const T *q, const int size)
+    void Broyden<T, blas_impl>::SetData(ContextType* ctx, const T *q, const int size)
     {
+        this->timer_->push("Set data");
         Vector<T> qvec(size, q);
         cpuBLAS::CopyVectors(qvec.size(), qvec.data(), &this->q_[this->iset_]);
         this->iset_ += qvec.size();
+        this->timer_->pop(); // Set data
     }
 
     template <typename T, typename blas_impl>
-    void Broyden<T, blas_impl>::Next(int iter, const T *density)
+    void Broyden<T, blas_impl>::Next(ContextType* ctx, int iter, const T *density)
     {
+        // Damping
         if (iter == 1)
         {
+            this->timer_->push("Damping");
             CopyVectors(*(this->blas_rt_), this->dq_, dqlast_);
             CopyVectors(*(this->blas_rt_), this->q_, qlast_);
             AddVectors(*(this->blas_rt_), alpha_, this->dq_, this->q_);
+            this->timer_->pop(); // Damping
 
             Reset();
-
             return;
         }
 
         // create omega (weight) for the current iteration
+        this->timer_->push("Calc omega");
         const int itn = iter - 1;
         const int it1 = (itn - 1) % memory_;
 
         omega_[it1] = std::sqrt(InnerVectorProduct(*(this->blas_rt_), this->dq_, this->dq_));
         omega_[it1] = (omega_[it1] > wfac_ / maxw_) ? wfac_ / omega_[it1] : maxw_;
         omega_[it1] = std::max(omega_[it1], minw_);
+        this->timer_->pop(); // Calc omega
 
         // Build dF(iter-1)
         this->timer_->push("Build dF");
@@ -61,7 +67,7 @@ namespace Mixers
         this->timer_->pop(); // Build dF
 
         // Build A and c
-        this->timer_->push("Build A and c");
+        this->timer_->push("Build A&c");
         const int dim = std::min(memory_, itn);
         Matrix<T> c = Matrix<T>(Shape(dim, 1));
         int i = 0;
@@ -73,10 +79,10 @@ namespace Mixers
             A_(i, it1) = InnerVectorProduct(*(this->blas_rt_), df_[j], df_vec);
             c(i, 0) = omega_[i] * InnerVectorProduct(*(this->blas_rt_), df_[j], this->dq_);
         }
-        this->timer_->pop(); // Build A and c
+        this->timer_->pop(); // Build A&c
 
         // Build beta from a and omega
-        this->timer_->push("Build beta from A and omega");
+        this->timer_->push("Build beta");
         LowTriMatrix<T> beta(Shape(dim, dim));
 
         for (int j = std::max(0, itn - memory_); j < itn; j++)
@@ -88,11 +94,11 @@ namespace Mixers
             }
             beta(i, i) += omega0_ * omega0_;
         }
-        this->timer_->pop(); // Build beta from A and omega
+        this->timer_->pop(); // Build beta
 
-        this->timer_->push("Solve for coefficients");
+        this->timer_->push("Solve");
         SolveSymSysLinEquations(beta, c);
-        this->timer_->pop(); // Solve for coefficients
+        this->timer_->pop(); // Solve
 
         // Build |u>
         this->timer_->push("Build |u>");
@@ -103,12 +109,10 @@ namespace Mixers
         u_.push_back(u_vec);
         this->timer_->pop(); // Build |u>
 
-        // update charges and deltas
+        // Calculate new charges
+        this->timer_->push("New q");
         CopyVectors(*(this->blas_rt_), this->dq_, dqlast_);
         CopyVectors(*(this->blas_rt_), this->q_, qlast_);
-
-        // calculate new charges
-        this->timer_->push("Calculate new charges");
         AddVectors(*(this->blas_rt_), alpha_, this->dq_, this->q_);
 
         for (int j = std::max(0, itn - memory_); j < itn; j++)
@@ -116,16 +120,18 @@ namespace Mixers
             i = j % memory_;
             AddVectors(*(this->blas_rt_), -omega_[i] * c(i, 0), u_[j], this->q_);
         }
-        this->timer_->pop(); // Calculate new charges
+        this->timer_->pop(); // New q
 
         Reset();
-        // this->timer_->print_entries();
     }
 
     template <typename T, typename blas_impl>
-    T Broyden<T, blas_impl>::Error(T dummy, int iter)
+    T Broyden<T, blas_impl>::Error(ContextType* ctx, T dummy, int iter)
     {
-        return FrobeniusNorm(*(this->blas_rt_), this->dq_) * std::sqrt(1.0 / ndim_);
+        this->timer_->push("Error calc");
+        T error = FrobeniusNorm(*(this->blas_rt_), this->dq_) * std::sqrt(1.0 / ndim_);
+        this->timer_->pop(); // Error calc
+        return error;
     }
 
     template <typename T, typename blas_impl>

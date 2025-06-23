@@ -14,6 +14,7 @@
 #define MIXER_H
 #include "lahva_wrap.hpp"
 #pragma warning(disable:654)
+#include "../utils/context.hpp"
 namespace Mixers
 {
     class Mixer
@@ -21,28 +22,28 @@ namespace Mixers
     public:
         Mixer();
         virtual ~Mixer() {};
+
+        ContextType *ctx;
         
-        virtual void Next(const int iter, const double *density) {};
-        virtual void Next(const int iter, const float *density) {};
+        virtual void Next(ContextType* ctx, const int iter, const double *density) {};
+        virtual void Next(ContextType* ctx, const int iter, const float *density) {};
         
-        virtual float Error(float dummy, int iter) {return (float)-1.0;};
-        virtual double Error(double dummy, int iter) {return (double)-1.0;};
+        virtual float Error(ContextType* ctx, float dummy, int iter) {return (float)-1.0;};
+        virtual double Error(ContextType* ctx, double dummy, int iter) {return (double)-1.0;};
 
-        virtual void GetData(double* qvec, const int size) {};
-        virtual void GetData(float* qvec, const int size) {};
+        virtual void GetData(ContextType* ctx, double* qvec, const int size) {};
+        virtual void GetData(ContextType* ctx, float* qvec, const int size) {};
 
-        virtual void SetData(const double* qvec, const int size) {};
-        virtual void SetData(const float* qvec, const int size) {};
+        virtual void SetData(ContextType* ctx, const double* qvec, const int size) {};
+        virtual void SetData(ContextType* ctx, const float* qvec, const int size) {};
 
-        virtual void DiffData(const double* qvec, const int size) {};
-        virtual void DiffData(const float* qvec, const int size) {};
+        virtual void DiffData(ContextType* ctx, const double* qvec, const int size) {};
+        virtual void DiffData(ContextType* ctx, const float* qvec, const int size) {};
 
-        virtual void SetQ(const double* qvec, const int size) {};
-        virtual void SetQ(const float* qvec, const int size) {};
+        virtual void SetOverlap(ContextType* ctx, const double *overlap) {};
+        virtual void SetOverlap(ContextType* ctx, const float *overlap) {};
 
-        virtual void SetOverlap(const double *overlap) {};
-        virtual void SetOverlap(const float *overlap) {};
-
+        virtual void GetTimings(ContextType* ctx) {};
     };
 };
 
