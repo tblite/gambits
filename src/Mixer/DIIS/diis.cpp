@@ -80,7 +80,7 @@ namespace Mixers
                 AddMatrices(*(this->blas_rt_), E_[dependency_place_], Error_, temp_, (T)1.0, (T)-1.0, "N", "N");
                 this->Copy2host(temp_);
 
-                if (abs(temp_.data()[IndexMaxFromVector(temp_)]) < 1.0e-10)
+                if (fabs(temp_.data()[IndexMaxFromVector(temp_)]) < 1.0e-10)
                 {
                     dependency_ = true;
                     simcount_ = simcount_ + 1;
