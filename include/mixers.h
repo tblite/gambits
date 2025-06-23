@@ -34,7 +34,7 @@ namespace Mixers
     class Mixer;
 
     extern "C" Mixer *SetupBroyden(ContextType* ctx, const int ndim, const int memory, const double alpha, const int nao, const Precision prec = FP64);
-    extern "C" Mixer *SetupDIIS(ContextType* ctx, const int ndim, const int memory, const double alpha, const double *overlap, const int nao, const DIISRunmode runmode = DIIS_RUNMODE_DEFAULT, const Precision io_prec = FP64, const Precision int_prec = FP32);
+    extern "C" Mixer *SetupDIIS(ContextType* ctx, const int ndim, const int memory, const double alpha, const double *overlap, const int nao, DIISRunmode runmode = DIIS_RUNMODE_DEFAULT, const Precision io_prec = FP64, const Precision int_prec = FP32);
     extern "C" void NextDP(ContextType* ctx, Mixer *ptr, const int iter, const double *density);
     extern "C" void NextSP(ContextType* ctx, Mixer *ptr, const int iter, const float *density);
     extern "C" void Destroy(ContextType* ctx, Mixer *ptr);
