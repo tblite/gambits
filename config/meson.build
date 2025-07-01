@@ -68,7 +68,19 @@ elif lapack_vendor == 'openblas'
     openblas_dep = cc.find_library('openblas')
   endif
   lib_deps += openblas_dep
-  if not cc.links('external dsytrs; call dsytrs(); end', dependencies: openblas_dep)
+  code = '''
+  extern void LAPACK_dgetrf(
+    int const* m, int const* n,
+    double* A, int const* lda, int* ipiv,
+    int* info );
+  int main() { 
+  int n = 2;
+  int *ipiv = new int[n];
+  int info = 0;
+  double* a = new double[n*n]; 
+  LAPACK_dgetrf(&n, &n, a, &n, ipiv, &info); }
+  '''
+  if not cc.links(code, dependencies: openblas_dep, name: 'lapack_dsytrs')
     lapack_dep = dependency('lapack', required: false)
     
     if not lapack_dep.found()
@@ -92,13 +104,40 @@ elif lapack_vendor == 'apple'
   
 
 else
-  lapack_dep = dependency('lapack', required: false)
+ fs = import('fs')
+
+  lapack_dep = dependency('lapack', required: false, method : 'cmake')
   if not lapack_dep.found()
+    lapack_dep = dependency('lapack', required: false, method : 'pkg-config')
+  endif
+  if not lapack_dep.found()
+    lapack_dep = dependency('lapack', required: false, method : 'system')
+  endif
+  
+  if not lapack_dep.found()
+    if fs.exists('/usr/include/lapack')
+      include_directories('/usr/include/lapack')
+    endif
+    if fs.exists('/usr/include/x86_64-linux-gnu/lapack')
+      include_directories('/usr/include/x86_64-linux-gnu/lapack')
+    endif
     lapack_dep = cc.find_library('lapack')
   endif
   lib_deps += lapack_dep
-  blas_dep = dependency('blas', required: false)
+  blas_dep = dependency('blas', required: false, method : 'cmake')
   if not blas_dep.found()
+    blas_dep = dependency('blas', required: false, method : 'pkg-config')
+  endif
+  if not blas_dep.found()
+    blas_dep = dependency('blas', required: false, method : 'system')
+  endif
+  if not blas_dep.found()
+    if fs.exists('/usr/include/cblas')
+      include_directories('/usr/include/cblas')
+    endif
+    if fs.exists('/usr/include/x86_64-linux-gnu/cblas')
+      include_directories('/usr/include/x86_64-linux-gnu/cblas')
+    endif
     blas_dep = cc.find_library('blas')
   endif
   lib_deps += blas_dep
