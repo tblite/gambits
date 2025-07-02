@@ -1,3 +1,4 @@
+#ifdef _CUDA
 #include "gpusolver.h"
 #include "base.hpp"
 #include "cusolver/sygvd.hpp"
@@ -57,3 +58,5 @@ namespace gpusolver
 
 
 } // namespace gpusolver
+
+#endif // _CUDA

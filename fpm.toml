@@ -7,15 +7,5 @@ description = "(Gaming)GPU-Accelerated Matrix-Based ITerative Solvers"
 keywords = ["GAMBITS", "gpu", "solvers"]
 copyright = "Copyright 2025 P. Steinbach"
 
-[build]
-external-modules = ["ifport"]
-link = ["lapack", "blas"]
-auto-tests = false
-
 [dependencies]
 lahva.git = "https://git.rwth-aachen.de/bannwarthlab/lahva.git"
-lahva.branch = "fpm"
-
-[[test]]
-name = "unit-tester"
-source-dir = "test/unit"

@@ -1,3 +1,4 @@
+#ifdef _CUDA
 #include "sygvd.hpp"
 namespace gpusolver
 {
@@ -150,3 +151,4 @@ namespace gpusolver
     template class cuSolverSYGVD<double>;
 
 } // namespace gpusolver
+#endif // _CUDA

@@ -1,3 +1,4 @@
+#ifdef _CUDA
 /* purification.cu */
 /* Routines for  purification includin  purification including purifier class */
 #pragma warning(disable:2282)
@@ -193,3 +194,4 @@ namespace Purification
         
     } // namespace Purification_kernel
 } // namespace Purification
+#endif // _CUDA

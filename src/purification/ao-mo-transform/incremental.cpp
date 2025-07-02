@@ -127,10 +127,9 @@ namespace Purification
         }
         timer_->pop();
     };
-    #ifdef _CUDA
-        #include "incremental-gpu.cpp"
-        template class AOMOTransformerIncremental<gpu_BLAS>;
-    #endif
+    
+    #include "incremental-gpu.cpp"
+
     template class AOMOTransformerIncremental<cpu_BLAS>;
     
 } // namespace Purification

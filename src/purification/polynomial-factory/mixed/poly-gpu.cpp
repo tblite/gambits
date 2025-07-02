@@ -1,3 +1,5 @@
+#ifdef _CUDA
+
 template<>
     void PolynomialFactoryMixed<gpu_BLAS>::GetDensity(Matrix<double> &Dens) 
     {
@@ -53,3 +55,5 @@ template<>
     }
 
     template class PolynomialFactoryMixed<gpu_BLAS>;
+
+#endif // _CUDA

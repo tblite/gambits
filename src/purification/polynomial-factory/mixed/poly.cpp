@@ -7,8 +7,9 @@ namespace Purification
     {
         
     
-    
+    #ifdef _CUDA
     using namespace gpuBLAS;
+    #endif // _CUDA
     using namespace cpuBLAS;
 
     template <typename blas_impl>
@@ -20,12 +21,14 @@ namespace Purification
         cudart_ = blas_rt;
     };
 
+    #ifdef _CUDA
     template <>
     PolynomialFactoryMixed<gpu_BLAS>::~PolynomialFactoryMixed() 
     {
         P_.deallocateGPU(*cudart_);
         P_diag_.deallocateGPU(*cudart_);  
     };
+    #endif // _CUDA
 
     template <>
     PolynomialFactoryMixed<cpu_BLAS>::~PolynomialFactoryMixed() 
@@ -94,9 +97,7 @@ namespace Purification
     };
 
 
-    #ifdef _CUDA
-        #include "poly-gpu.cpp"
-    #endif
+    #include "poly-gpu.cpp"
 
     template class PolynomialFactoryMixed<cpu_BLAS>;
     } // namespace Mixed
