@@ -148,8 +148,8 @@ else
       endif
       lapack_dep = cc.find_library('lapack')
     endif
+    lib_deps += lapack_dep
   endif
-  lib_deps += lapack_dep
 endif
 if lapack_vendor != 'mkl'
 if cc.has_header('lapack.h')
