@@ -1,3 +1,4 @@
+#ifdef _CUDA
 /// @brief Transform Fock Matrix from AO to MO basis on host
 /// @param F : Fock Matrix object
 template <>
@@ -228,3 +229,5 @@ void AOMOTransformerIncremental<gpu_BLAS>::TransformMO2AO(Matrix<double> &Dens)
     }
     }
 };
+
+#endif // _CUDA

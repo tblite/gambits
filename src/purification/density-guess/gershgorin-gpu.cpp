@@ -1,3 +1,4 @@
+#ifdef _CUDA
 #include "guesses.hpp"
 #include "../base.hpp"
 #include "../polynomial-factory/custom-gpu-kernel/purification_kernels.h"
@@ -97,3 +98,4 @@ namespace Purification
     }
 
 }
+#endif // _CUDA

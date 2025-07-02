@@ -1,3 +1,4 @@
+#ifdef _CUDA
 /* purifier.h */
 /* Routines for density matrix purification */
 // #include <cuda_runtime.h>
@@ -56,3 +57,5 @@ namespace Purification
 
 }
 #endif
+
+#endif // _CUDA

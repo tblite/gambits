@@ -1,3 +1,5 @@
+#ifdef _CUDA
+
 template<>
     void PolynomialFactoryPure<double, gpu_BLAS>::GetDensity(Matrix<double> &Dens) 
     {
@@ -74,3 +76,5 @@ template<>
 
     template class PolynomialFactoryPure<double, gpu_BLAS>;
     template class PolynomialFactoryPure<float, gpu_BLAS>;
+
+#endif // _CUDA

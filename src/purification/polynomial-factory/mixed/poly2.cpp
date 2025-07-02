@@ -5,6 +5,7 @@
 namespace Purification
 {
     namespace Mixed{
+    #ifdef _CUDA
     using namespace gpuBLAS;
 
     template<>
@@ -21,6 +22,7 @@ namespace Purification
     {
 
     };
+    #endif // _CUDA
 
     template<typename blas_impl>
     double PolynomialFactory2<blas_impl>::GetPP()

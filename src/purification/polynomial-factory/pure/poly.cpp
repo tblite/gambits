@@ -107,9 +107,8 @@ namespace Purification
     {
         P_ = std::move(Dens);
     };
-#ifdef _CUDA
-#include "poly-gpu.cpp"
-#endif
+
+    #include "poly-gpu.cpp"
 
     template class PolynomialFactoryPure<double, cpu_BLAS>;
     template class PolynomialFactoryPure<float, cpu_BLAS>;
