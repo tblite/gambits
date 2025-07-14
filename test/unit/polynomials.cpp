@@ -2,8 +2,9 @@
 #include "utils.hpp"
 #include "../../src/purification/polynomial-factory/base.hpp"
 #include "../../src/purification/polynomial-factory/pure/poly.hpp"
-#include "../../src/purification/polynomial-factory/mixed/poly.hpp"
-
+#ifdef _CUDA
+    #include "../../src/purification/polynomial-factory/mixed/poly.hpp"
+#endif
 namespace Purification
 {
     using namespace BLASwrap;
@@ -157,7 +158,7 @@ namespace Purification
 
         return 0;
     }
-
+#ifdef _CUDA
     template <typename blas_impl>
     int MixedPoly4()
     {
@@ -301,7 +302,7 @@ namespace Purification
 
         return 0;
     }
-
+#endif
 } // namespace Purification
 
 using namespace Purification;

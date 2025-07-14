@@ -78,20 +78,22 @@ module gambits_api_broyden
          real(c_float), intent(in) :: density(*)
       end subroutine next_broyden_data_sp
 
-      pure double precision function get_broyden_error_dp(ctx, mixer, iter, dummy) bind(C,name="GetErrorDP")
+      double precision function get_broyden_error_dp(ctx, mixer, iter, dummy) &
+      & bind(C,name="GetErrorDP")
          use iso_c_binding
          type(c_ptr), value, intent(in) :: ctx
-         type(c_ptr), value :: mixer
-         integer(c_int), value :: iter
-         real(c_double), value :: dummy
+         type(c_ptr), value, intent(in) :: mixer
+         integer(c_int), value, intent(in) :: iter
+         real(c_double), value, intent(in) :: dummy
       end function get_broyden_error_dp
 
-      pure real function get_broyden_error_sp(ctx, mixer, iter, dummy) bind(C,name="GetErrorSP")
+      real function get_broyden_error_sp(ctx, mixer, iter, dummy) &
+      & bind(C,name="GetErrorSP")
          use iso_c_binding
          type(c_ptr), value, intent(in) :: ctx
-         type(c_ptr), value :: mixer
-         integer(c_int), value :: iter
-         real(c_float), value :: dummy
+         type(c_ptr), value, intent(in) :: mixer
+         integer(c_int), value, intent(in) :: iter
+         real(c_float), value, intent(in) :: dummy
       end function get_broyden_error_sp
 
       subroutine destroy_mixer(ctx, mixer) bind(C,name="Destroy")
