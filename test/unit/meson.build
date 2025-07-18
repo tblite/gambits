@@ -25,6 +25,25 @@ test('polynomial',
   ),
 )
 
+test('diis',
+    executable(
+    '@0@-diis'.format(meson.project_name()),
+    sources: files('diis.cpp'),
+    dependencies: gambits_dep,
+    link_language: 'cpp',
+  ),
+)
+
+test('broyden',
+    executable(
+    '@0@-broyden'.format(meson.project_name()),
+    sources: files('broyden.cpp'),
+    dependencies: gambits_dep,
+    link_language: 'cpp',
+  ),
+)
+
+
 if (gpu)
   
   test('ao-mo-transform-gpu',

@@ -78,7 +78,7 @@ module gambits_api_broyden
          real(c_float), intent(in) :: density(*)
       end subroutine next_broyden_data_sp
 
-      double precision function get_broyden_error_dp(ctx, mixer, iter, dummy) &
+      pure double precision function get_broyden_error_dp(ctx, mixer, iter, dummy) &
       & bind(C,name="GetErrorDP")
          use iso_c_binding
          type(c_ptr), value, intent(in) :: ctx
@@ -87,7 +87,7 @@ module gambits_api_broyden
          real(c_double), value, intent(in) :: dummy
       end function get_broyden_error_dp
 
-      real function get_broyden_error_sp(ctx, mixer, iter, dummy) &
+      pure real function get_broyden_error_sp(ctx, mixer, iter, dummy) &
       & bind(C,name="GetErrorSP")
          use iso_c_binding
          type(c_ptr), value, intent(in) :: ctx

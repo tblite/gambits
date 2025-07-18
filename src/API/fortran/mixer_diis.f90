@@ -81,7 +81,7 @@ module gambits_api_diis
          real(c_float), intent(in) :: density(*)
       end subroutine next_diis_data_sp
 
-      double precision function get_diis_error_dp(ctx, mixer, iter, dummy) &
+      pure double precision function get_diis_error_dp(ctx, mixer, iter, dummy) &
       & bind(C,name="GetErrorDP")
          use iso_c_binding
          type(c_ptr), value, intent(in) :: ctx
@@ -90,7 +90,7 @@ module gambits_api_diis
          real(c_double), value, intent(in) :: dummy
       end function get_diis_error_dp
 
-      real function get_diis_error_sp(ctx, mixer, iter, dummy) &
+      pure real function get_diis_error_sp(ctx, mixer, iter, dummy) &
       & bind(C,name="GetErrorSP")
          use iso_c_binding
          type(c_ptr), value, intent(in) :: ctx
