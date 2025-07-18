@@ -2,7 +2,7 @@
 
 ## Literature
 
-Parts of this library have been published on [ChemRxiv](https://chemrxiv.org/engage/chemrxiv/article-details/678e35ecfa469535b9c804c4).
+The purification algorithms implented in this library have been published in [JCTC](https://pubs.acs.org/doi/10.1021/acs.jctc.5c00262).  
 
 ## Motivation
 
