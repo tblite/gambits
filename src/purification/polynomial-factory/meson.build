@@ -1,4 +1,4 @@
-if gpu == true
+if has_gpu == true
     subdir('mixed')
     subdir('custom-gpu-kernel')
 endif

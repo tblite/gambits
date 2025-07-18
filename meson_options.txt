@@ -41,10 +41,9 @@ option(
 
 option(
   'gpu',
-  type: 'boolean',
-  value: true,
+  type: 'feature',
   yield: true,
-  description: 'Compile with cuBLAS wrapper for capable GPUs only.',
+  value: 'auto',
 )
 
 option(

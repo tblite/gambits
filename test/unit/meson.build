@@ -44,7 +44,7 @@ test('broyden',
 )
 
 
-if (gpu)
+if (has_gpu)
   
   test('ao-mo-transform-gpu',
     executable(

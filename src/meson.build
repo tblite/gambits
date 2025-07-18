@@ -1,4 +1,4 @@
-if (gpu)
+if (has_gpu)
     subdir('GPUSolver')
 endif
 if (api_fortran)

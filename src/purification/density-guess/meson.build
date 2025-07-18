@@ -4,7 +4,7 @@ srcs+= files(
     'orbital-energy.cpp',
 )
 
-if (gpu)
+if (has_gpu)
     srcs += files(
         'gershgorin-gpu.cpp',
     )
