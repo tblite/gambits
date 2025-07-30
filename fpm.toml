@@ -1,5 +1,5 @@
 name = "gambits"
-version = "0.0.1"
+version = "0.1.0"
 license = "MIT-license"
 maintainer = ["@psteinbach"]
 author = ["Pit Steinbach"]
@@ -9,3 +9,4 @@ copyright = "Copyright 2025 P. Steinbach"
 
 [dependencies]
 lahva.git = "https://git.rwth-aachen.de/bannwarthlab/lahva.git"
+lahva.tag = "v0.1.0"
