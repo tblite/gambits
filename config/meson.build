@@ -5,7 +5,7 @@ os = host_machine.system()
 c = meson.get_compiler('c')
 cc = meson.get_compiler('cpp')
 cc_id = cc.get_id()
-
+add_languages('fortran', native: false, required: api_fortran)
 has_nvcc = add_languages('cuda', native: false, required: gpu)
 if has_nvcc == true
   nvcc = meson.get_compiler('cuda')
