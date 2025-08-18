@@ -35,7 +35,7 @@ namespace Purification
         if (tmp_grad_.size() == 0)
             tmp_grad_ = Matrix<double>(D_.shape());
 
-        if (this->n_ > 30)
+        if (this->n_ > 1500)
         {
             WDens.copy2device(*blas_rt_);
             F_.updateGPUvalues(*blas_rt_);
