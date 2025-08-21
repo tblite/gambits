@@ -9,4 +9,4 @@ copyright = "Copyright 2025 P. Steinbach"
 
 [dependencies]
 lahva.git = "https://git.rwth-aachen.de/bannwarthlab/lahva.git"
-lahva.tag = "v0.1.0"
+lahva.tag = "v0.1.1"
