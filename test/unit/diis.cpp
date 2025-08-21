@@ -63,13 +63,20 @@ using namespace cpuBLAS;
         }
         delete diis;
 
-        return std::pair(Fock, errors);
+        return std::make_pair(Fock, errors);
     }
 
     int TestDIISConvergenceReference()
     {
         unsigned int seed = (unsigned int)time(nullptr);
+        #ifdef __INTEL_COMPILER
+        auto diis_result = RunDIIS<double, cpu_BLAS, double>(seed, 7);
+        auto Fock = diis_result.first;
+        auto errors = diis_result.second;
+        #else
         auto [Fock, errors] = RunDIIS<double, cpu_BLAS, double>(seed, 7);
+        #endif
+
 
         // Check that errors are reasonable
         if (errors.empty())
@@ -106,8 +113,20 @@ using namespace cpuBLAS;
     {
 
         unsigned int seed = (unsigned int)time(nullptr);
+
+        #ifdef __INTEL_COMPILER
+        auto diis_result = RunDIIS<double, cpu_BLAS, double>(seed, 7);
+        auto Fock_ref = diis_result.first;
+        auto errors_ref = diis_result.second;
+
+        auto diis_result2 = RunDIIS<T, blas_impl, io_prec>(seed, 7);
+        auto Fock_test = diis_result2.first;
+        auto errors_test = diis_result2.second;
+        #else
         auto [Fock_ref, errors_ref] = RunDIIS<double, cpu_BLAS, double>(seed, 7);
         auto [Fock_test, errors_test] = RunDIIS<T, blas_impl, io_prec>(seed, 7);
+        #endif
+
 
         // Check that errors are reasonable
         if (errors_test.empty())
