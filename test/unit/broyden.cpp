@@ -47,13 +47,20 @@ namespace Mixers
         }
         delete broyden;
 
-        return std::pair(q, errors);
+        return std::make_pair(q, errors);
     }
 
     int TestBroydenConvergenceReference()
     {
         unsigned int seed = (unsigned int)time(nullptr);
+        #ifdef __INTEL_COMPILER
+        auto broyden_result = RunBroyden<double, cpu_BLAS>(seed, 7);
+        auto q = broyden_result.first;
+        auto errors = broyden_result.second;
+        #else
         auto [q, errors] = RunBroyden<double, cpu_BLAS>(seed, 7);
+        #endif
+
 
         // Check that errors are reasonable
         if (errors.empty())
@@ -89,8 +96,22 @@ namespace Mixers
     {
 
         unsigned int seed = (unsigned int)time(nullptr);
+        
+        #ifdef __INTEL_COMPILER
+        auto broyden_result = RunBroyden<double, cpu_BLAS>(seed, 7);
+        auto q_ref = broyden_result.first;
+        auto errors_ref = broyden_result.second;
+
+        auto broyden_result2 = RunBroyden<T, blas_impl>(seed, 7);
+        auto q_test = broyden_result2.first;
+        auto errors_test = broyden_result2.second;
+        #else
         auto [q_ref, errors_ref] = RunBroyden<double, cpu_BLAS>(seed, 7);
         auto [q_test, errors_test] = RunBroyden<T, blas_impl>(seed, 7);
+        #endif
+
+
+        
 
         // Check that errors are reasonable
         if (errors_test.empty())
