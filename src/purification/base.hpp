@@ -56,6 +56,8 @@ namespace Purification
         using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
         template <typename U>
         using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
+        template <typename U>
+        using Matrix_ = typename TensorFactory<blas_impl>::template MixedPrecisionMatrix<U>;
 
     protected:
         friend class DMPSchemeBase<blas_impl>;
@@ -69,6 +71,9 @@ namespace Purification
         std::shared_ptr<DMPDensityGuess<blas_impl>> guess_;
         std::shared_ptr<PolynomialFactory<blas_impl>> poly_;
         std::unique_ptr<DMPSchemeBase<blas_impl>> dmp_;
+#ifdef _CUDA
+        std::shared_ptr<gpuBLAS::MPRuntime> mp_rt_;
+#endif
         // guess model to be used
 
         // dimensions
@@ -77,10 +82,11 @@ namespace Purification
         bool first_iter = true;
         // information for the type of purification method to be used
         // Transformation Matrix
-        Matrix<double> X_;
-        Matrix<double> F_;
-        Matrix<double> D_;
-        Matrix<double> tmp_grad_;
+        Matrix_<double> X_;
+        Matrix_<double> F_;
+        Matrix_<double> D_;
+        Matrix_<double> tmp_grad_;
+        Matrix_<double> WDens_;
         // pointer to timer, populated with CPU or GPU timer
         template <typename T>
         void SetScheme(const PurificationMethod PurificationType);

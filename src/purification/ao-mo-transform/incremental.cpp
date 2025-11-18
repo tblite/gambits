@@ -6,21 +6,49 @@ namespace Purification
     #ifdef _CUDA
     using namespace gpuBLAS;
     template<>
+    AOMOTransformerIncremental<gpu_BLAS>::AOMOTransformerIncremental(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer, bool fast, const std::shared_ptr<gpuBLAS::MPRuntime> &mp_rt)
+    : AOMOTransformerPure<gpu_BLAS>(ndim, blas_rt,timer),
+    mp_rt_(mp_rt)
+    {
+        tmp_FP32 = Matrix<float>(tmp_.shape(), *blas_rt_); 
+        if (blas_rt_->criticalMem())
+        {
+            F_ini = Matrix<double>(tmp_.shape());
+            F_ini_transform = Matrix<double>(tmp_.shape());
+            D_ini = Matrix<double>(tmp_.shape());
+            D_ini_transform = Matrix<double>(tmp_.shape());
+            host_ptr_ = true;
+        }
+        else
+        {
+            F_ini = Matrix<double>(tmp_.shape(), *blas_rt_);
+            F_ini_transform = Matrix<double>(tmp_.shape(), *blas_rt_);
+            D_ini = Matrix<double>(tmp_.shape(), *blas_rt_);
+            D_ini_transform = Matrix<double>(tmp_.shape(), *blas_rt_);
+        }
+
+    };
+
+    template<>
     AOMOTransformerIncremental<gpu_BLAS>::AOMOTransformerIncremental(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer, bool fast)
     : AOMOTransformerPure<gpu_BLAS>(ndim, blas_rt,timer)
     {
-        tmp_FP32 = Matrix<float>(tmp_.shape(), *blas_rt_);
-        X_FP32 = Matrix<float>(tmp_.shape());
-
-        Fock_FP32 = Matrix<float>(tmp_.shape());
-        D_FP32 = Matrix<float>(tmp_.shape());
-        
-        
-        F_ini = Matrix<double>(tmp_.shape());
-        F_ini_transform = Matrix<double>(tmp_.shape());
-        D_ini = Matrix<double>(tmp_.shape());
-        D_ini_transform = Matrix<double>(tmp_.shape());
-        
+        tmp_FP32 = Matrix<float>(tmp_.shape(), *blas_rt_); 
+        if (blas_rt_->criticalMem())
+        {
+            F_ini = Matrix<double>(tmp_.shape());
+            F_ini_transform = Matrix<double>(tmp_.shape());
+            D_ini = Matrix<double>(tmp_.shape());
+            D_ini_transform = Matrix<double>(tmp_.shape());
+            host_ptr_ = true;
+        }
+        else
+        {
+            F_ini = Matrix<double>(tmp_.shape(), *blas_rt_);
+            F_ini_transform = Matrix<double>(tmp_.shape(), *blas_rt_);
+            D_ini = Matrix<double>(tmp_.shape(), *blas_rt_);
+            D_ini_transform = Matrix<double>(tmp_.shape(), *blas_rt_);
+        }
 
     };
 
@@ -28,6 +56,7 @@ namespace Purification
     AOMOTransformerIncremental<gpu_BLAS>::~AOMOTransformerIncremental()
     {
     };
+
 
     #endif
     template<>
@@ -52,12 +81,12 @@ namespace Purification
     /// @brief Transform Fock Matrix from AO to MO basis on host
     /// @param F : Fock Matrix object
     template<>
-    void AOMOTransformerIncremental<cpu_BLAS>::TransformAO2MO(Matrix<double>& Fock)
+    void AOMOTransformerIncremental<cpu_BLAS>::TransformAO2MO(Matrix_<double>& Fock)
     {
         timer_->push("AOMO Transform");
         if (first_iter)
         {   
-            tmp_ = Matrix<double>(X_.shape());
+//            tmp_ = Matrix_<double>(X_.shape());
 
             //copy into the intial one,
             F_ini = Fock;
@@ -96,7 +125,7 @@ namespace Purification
     /// @brief Transform Density from MO to AO basis on host
         /// @param Dens : Density Matrix object
     template<>
-    void AOMOTransformerIncremental<cpu_BLAS>::TransformMO2AO(Matrix<double>& Dens)
+    void AOMOTransformerIncremental<cpu_BLAS>::TransformMO2AO(Matrix_<double>& Dens)
     {
         timer_->push("MOAO Transform");
        if (first_iter)

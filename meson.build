@@ -15,7 +15,6 @@ project(
 )
 install = not (meson.is_subproject() and get_option('default_library') == 'static')
 debug = get_option('buildtype')
-gpu = get_option('gpu')
 api_fortran = get_option('api_fortran')
 
 lib_deps = []

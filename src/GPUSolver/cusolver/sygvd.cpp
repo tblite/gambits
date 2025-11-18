@@ -8,16 +8,19 @@ namespace gpusolver
     /// @param coeff 
     template<typename T>
     cuSolverSYGVD<T>::cuSolverSYGVD(const int ndim, size_t coeff) :
-        GPUSolver(coeff), cudart_(true), ndim_{ndim}, 
+        GPUSolver(coeff), cudart_(true),
+        cusolvRT_(),
+        info_(1,0),
+        ndim_{ndim}, 
         Fock_(Shape(ndim, ndim)),
+        Overlap_(Shape(ndim, ndim)), 
+        oen_(Shape(ndim, 1)),  
         scratch_(Shape(ndim_, ndim_), cudart_), 
         Dens_(Shape(ndim, ndim)),
-        Overlap_(Shape(ndim, ndim)), 
-        oen_(Shape(ndim, 1)), 
         focc_(ndim),
-        info_(1,0), cusolvRT_{}, timer{}
+        timer{}
     {   
-        cudart_.setCriticalMemoryRatio(0.25);
+        cudart_.setCriticalMemoryRatio(0.10);
         //we only need that later on
         cusolvRT_.setStream(cudart_.getStream());
         prep_(Fock_.gpu_data(), Overlap_.gpu_data(), oen_.gpu_data());
@@ -137,6 +140,7 @@ namespace gpusolver
         cudart_.synchronize();
         cpu::CopyVectors(Dens_.size(), Dens_.data(), Density); 
         timer.pop();
+        get_cuda_error(cudaGetLastError());
     }
 
     template<typename T>

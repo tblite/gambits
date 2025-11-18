@@ -29,14 +29,8 @@ namespace Purification
                                          const size_t nmo, const PurificationMethod PurificationType, 
                                          const PurificationRunmode PurificationMode, const PurificationPrecision Precision)
     {
-        DensityPurifierBase *ptr;
-        PurificationMethod nP = PurificationType;
-        // Check for correct method enum
-        //if (nP <= 1 or nP > 4)
-        //{
-            //throw std::runtime_error("Incorrect purification method.");
-        //}
-
+        DensityPurifierBase *ptr = nullptr;
+        
         // If default runmode is given than chosse where to run based on size of the problem
         PurificationRunmode igpu;
         if (PurificationMode == PURIFICATION_RUN_DEFAULT)
@@ -62,6 +56,10 @@ namespace Purification
 #else
                 ctx->error("Compiled without GPU off-load capability.");
 #endif
+            default:
+                ctx->error("Unknown purification runmode.");
+                return nullptr;
+                break;
         }
         // Create context object within method object
         ptr->ctx = ctx;

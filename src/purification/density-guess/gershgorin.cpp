@@ -37,7 +37,7 @@ namespace Purification
         flevel_ = 0.0e0;
 
          size_t n = Fock.shape().first;
-        diag_ = std::move(Fock.get_diagonal());
+        diag_ = Fock.get_diagonal();
         flevel_ = diag_.sum();
 
         cpuBLAS::CopyVectors(Fock, Fock_tmp);

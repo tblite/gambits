@@ -43,6 +43,9 @@ namespace BLASwrap
             using Matrix = typename std::conditional<std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value, cpu::Matrix<T>, gpu::Matrix<T,CPUAll<T>,GPUAll<T>>>::type;
             template<typename T>
             using LowTriMatrix = typename std::conditional<std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value, cpu::LowTriMatrix<T>, gpu::LowTriMatrix<T,CPUAll<T>,GPUAll<T>>>::type;
+            template<typename high>
+            using MixedPrecisionMatrix = typename std::conditional<std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value, cpu::Matrix<high>, gpu::MixedPrecisionMatrix<high, CPUAll<high>, GPUAll<high>>>::type;
+
             using Timer = typename std::conditional<std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value, CPUTimer, GPUTimer>::type;
             using RunTime = typename std::conditional<std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value, CPURuntime, CudaRuntime>::type;
     };
@@ -62,6 +65,8 @@ class TensorFactory
         using Matrix = typename cpu::Matrix<T, CPUAll<T>>;
         template<typename T>
         using LowTriMatrix = typename cpu::LowTriMatrix<T, CPUAll<T>>;
+        template<typename high>
+        using MixedPrecisionMatrix = typename cpu::Matrix<high, CPUAll<high>>;
         using Timer = CPUTimer;
         using RunTime = CPURuntime;
 };

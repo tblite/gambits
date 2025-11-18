@@ -37,17 +37,14 @@ namespace Purification
         fmax_ = -9.0e50;
         flevel_ = 0.0e0;
 
-        
         size_t n = Fock.shape().first;
         GetDiagonal(*(cudart_), Fock, diag_);
-
-        flevel_ = Sum(*cudart_, diag_, scratch_);
- 
+        flevel_ = Sum(*cudart_, diag_, scratch_); 
         CopyVectors(*(cudart_), Fock, Fock_tmp);
-        
+
         ApplyKernel<double, fabs_gpu<double>>(*(cudart_), Fock_tmp);
         SetDiagonal(*(cudart_), off_diag_, Fock_tmp);
-        
+
         MatrixVectorProduct(*(cudart_), Fock_tmp, one_v, off_diag_);
 
         AddVectors(*(cudart_), -1.0, off_diag_, diag_);
@@ -58,6 +55,12 @@ namespace Purification
 
         ScaleVector((*blas_rt_), 0.0, off_diag_);
 
+        if (cudart_->criticalMem())
+        {
+            off_diag_.deallocateGPU(*cudart_);
+            diag_.deallocateGPU(*cudart_);
+            Fock_tmp.deallocateGPU(*cudart_);
+        }
         double nfloat = (double)n;
         flevel_ /= nfloat; // estimate of chemical potential
     }
@@ -88,7 +91,6 @@ namespace Purification
        
 
         tmp1 += flevel_;
-        
         Purification_kernel::ShiftDiagTerm(*cudart_, -tmp1, Fock);
 
         gpuBLAS::CopyVectors(*cudart_, Fock, Dens);

@@ -115,7 +115,7 @@ elif lapack_vendor == 'openblas'
   if fs.exists('/usr/include/x86_64-linux-gnu/openblas')
     inc_dirs += include_directories('/usr/include/x86_64-linux-gnu/openblas')
   endif
-  if not cc.links(code, dependencies: openblas_dep, name: 'lapack_dsytrs', args: ['-llapack'] )
+  if not cc.links(code, dependencies: openblas_dep, name: 'lapack_dsytrs', args: ['-lopenblas'] )
     lapack_dep = dependency('lapack', required: false)
     
     if not lapack_dep.found()
@@ -153,7 +153,7 @@ else
     if fs.exists('/usr/include/x86_64-linux-gnu/cblas')
       include_directories('/usr/include/x86_64-linux-gnu/cblas')
     endif
-    blas_dep = cc.find_library('blas')
+    blas_dep = c.find_library('blas')
   endif
   lib_deps += blas_dep
   if not cc.links(code, dependencies: blas_dep)
@@ -172,7 +172,7 @@ else
       if fs.exists('/usr/include/x86_64-linux-gnu/lapack')
         include_directories('/usr/include/x86_64-linux-gnu/lapack')
       endif
-      lapack_dep = cc.find_library('lapack')
+      lapack_dep = c.find_library('lapack')
     endif
     lib_deps += lapack_dep
   endif
@@ -247,7 +247,7 @@ endif
 
 lahva_dep = dependency(
   'lahva',
-  version: '>=0.0.0',
+  version: '>=0.2.0',
   fallback: ['lahva', 'lahva_dep'],
   default_options: ['default_library=static'],
 )

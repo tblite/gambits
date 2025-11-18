@@ -14,11 +14,11 @@ namespace Purification
             using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
             template <typename U>
             using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
+            template <typename U>
+            using Matrix_ = typename TensorFactory<blas_impl>::template MixedPrecisionMatrix<U>;
             using PolynomialFactory<blas_impl>::timer_;
-            Matrix<float> P_;
+            Matrix_<float> P_;
             Vector<double> P_diag_;
-
-            std::shared_ptr<Run> cudart_;
             Vector<double> grid_v;
             Vector<float> grid_msp;
             Vector<double> grid_m;
@@ -28,7 +28,7 @@ namespace Purification
         public:
             PolynomialFactoryMixed(const size_t ndim, std::shared_ptr<Run> &blas_rt, std::shared_ptr<Timer> &timer);
             virtual ~PolynomialFactoryMixed();
-
+            
         public:
 
             void SetDensity(Matrix<double> &D) override;
@@ -80,7 +80,6 @@ namespace Purification
             Matrix<float> P2_;
             Vector<double> P2_diag_;
             Vector<double> tmp_vec_;
-            Matrix<float> tmp_;
             Vector<double> unit_;
 
             bool IsPP_ = false;
