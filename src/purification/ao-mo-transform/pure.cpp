@@ -9,7 +9,7 @@ namespace Purification
 
     template<>
     AOMOTransformerPure<cpu_BLAS>::AOMOTransformerPure(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer)
-    : AOMOTransformer<cpu_BLAS>(ndim, blas_rt, timer),  X_{Shape(ndim, ndim)}, tmp_{Shape(ndim, ndim)} 
+    : AOMOTransformer<cpu_BLAS>(ndim, blas_rt, timer),  tmp_{Shape(ndim, ndim)} 
     {
         blas_rt_ = blas_rt;
     };
@@ -30,7 +30,7 @@ namespace Purification
     void AOMOTransformerPure<cpu_BLAS>::TransformAO2MO(Matrix<double>& Fock)
     {   
         timer_->push("AOMO Transform");
-        if (tmp_.size() == 0) tmp_ = Matrix<double>(X_.shape());
+        
         MatrixMatrixProduct(*blas_rt_, Fock, X_, tmp_);
         MatrixMatrixProduct(*blas_rt_, X_, tmp_, Fock, 1.0, 0.0, "T", "N");
         
@@ -51,6 +51,7 @@ namespace Purification
     template<>
     void AOMOTransformerPure<cpu_BLAS>::SetTransformationMatrix(const double * X)
     {
+        std::cout << "Setting transformation matrix in AOMOTransformerPure" << std::endl;
         cpuBLAS::CopyVectors(X_.size(), X, X_.data());
     };
 
@@ -63,13 +64,13 @@ namespace Purification
 
     template<>
     AOMOTransformerPure<gpu_BLAS>::AOMOTransformerPure(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer)
-    : AOMOTransformer<gpu_BLAS>(ndim, blas_rt, timer), X_{Shape(ndim, ndim)}
+    : AOMOTransformer<gpu_BLAS>(ndim, blas_rt, timer), tmp_{Shape(ndim, ndim)}
     {
         blas_rt_ = blas_rt;
-        tmp_ = Matrix<double>(Shape(ndim_, ndim_));
+       
     };
     template<>
-    void AOMOTransformerPure<gpu_BLAS>::TransformMO2AO(Matrix<double>& Dens)
+    void AOMOTransformerPure<gpu_BLAS>::TransformMO2AO(Matrix_<double>& Dens)
     {
         timer_->push("MOAO Transform");
         MatrixMatrixProduct(*blas_rt_, Dens, X_, tmp_, 1.0, 0.0, "N", "T");
@@ -85,7 +86,7 @@ namespace Purification
     };
 
     template<>
-    void AOMOTransformerPure<gpu_BLAS>::TransformAO2MO(Matrix<double>& Fock)
+    void AOMOTransformerPure<gpu_BLAS>::TransformAO2MO(Matrix_<double>& Fock)
     {   
         timer_->push("AOMO Transform");
         //set size of GPU buffer
@@ -104,6 +105,7 @@ namespace Purification
     {
         cpuBLAS::CopyVectors(X_.size(), X, X_.data());
         X_.updateGPUvalues(*blas_rt_);
+
     };
     
 

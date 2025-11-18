@@ -35,7 +35,12 @@ namespace Purification
 
         // gemm on GPU introduces noise and causes symmetry breaking - use symm for now (we could also symmetrize)
         this->timer_->push("SYMM");
-        SymMatrixMatrixProduct(*(this->cudart_), this->cudart_->left, 1.0, this->P_, this->P_, 0.0, P2_);
+        if constexpr (std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value)
+            SymMatrixMatrixProduct(*(this->cudart_), this->cudart_->left, 1.0, this->P_, this->P_, 0.0, P2_);
+        else if constexpr (!std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value)
+        {
+            SymMatrixMatrixProduct(*(this->cudart_), this->P_, this->P_, P2_);
+        }
         this->timer_->pop();
         this->timer_->push("Update");
         this->UpdateDiagonal(P2_);

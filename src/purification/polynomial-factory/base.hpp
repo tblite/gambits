@@ -8,17 +8,22 @@ namespace Purification
     public:
         using Run = typename TensorFactory<blas_impl>::RunTime;
         template<typename U>
-        using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;;
+        using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
         template<typename U>
         using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
+        
     protected:
         std::shared_ptr<Timer> timer_;
         size_t ndim_ = 0;
 
     public:
+        std::shared_ptr<Run> cudart_;
+#ifdef _CUDA
+        std::shared_ptr<BLASwrap::gpuBLAS::MPRuntime> mp_rt_;
+#endif
         PolynomialFactory(const size_t ndim, std::shared_ptr<Run> &blas_rt, std::shared_ptr<Timer> &timer);
         virtual ~PolynomialFactory();
-
+        
     public:
         // update routines (return the trace)
         /////////////////////////////////////////////////

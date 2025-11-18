@@ -14,7 +14,6 @@ namespace Purification
     PolynomialFactory<blas_impl>{ndim, blas_rt, timer},
     P_(Shape(ndim, ndim))
     {
-        cudart_ = blas_rt;
 
     };
 

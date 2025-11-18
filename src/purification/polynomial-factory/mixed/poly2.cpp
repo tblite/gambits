@@ -35,7 +35,14 @@ namespace Purification
 
         this->timer_->push("SYMM");
         tracePP_ = 0.0;
-        MPSymMatrixMatrixMultiplication(*(this->cudart_),this->P_diag_, this->P_, this->P_diag_, this->P_, P2_diag_, P2_);
+        if (this->mp_rt_)
+        {
+            MPSymMatrixMatrixMultiplication(*(this->cudart_), *(this->mp_rt_), this->P_diag_, this->P_, this->P_diag_, this->P_, P2_diag_, P2_);
+        }
+        else
+        {
+            MPSymMatrixMatrixMultiplication(*(this->cudart_), this->P_diag_, this->P_, this->P_diag_, this->P_, P2_diag_, P2_);
+        }
         this->timer_->pop();
         this->timer_->push("Update");
         this->UpdateDiagonal(P2_diag_, P2_);
@@ -52,7 +59,7 @@ namespace Purification
     double PolynomialFactory2<blas_impl>:: RaiseOccup2(double alpha)
     {
         // use cudaEvents for timings
-        this->timer_->push("Raise Occupancy");
+        this->timer_->push("Polynomial");
 
         if (alpha != (double) 1)
         {
@@ -89,7 +96,7 @@ namespace Purification
     double PolynomialFactory2<blas_impl>::LowerOccup2(double alpha)
     {
         // use cudaEvents for timings
-        this->timer_->push("Lower Occupancy");
+        this->timer_->push("Polynomial");
 
         if (alpha != (double) 1)
         {
@@ -137,25 +144,26 @@ namespace Purification
         IsPP_ = false;
         this->traceP_ = 0;
         tracePP_ = 0;
+        if constexpr (!std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value)
+        {
+            if (this->cudart_->criticalMem())
+            {
+                P2_.deallocateGPU(*(this->cudart_));
+                P2_diag_.deallocateGPU(*(this->cudart_));
+            }
+        }
+        
     };
 
     template<typename blas_impl>
     double PolynomialFactory2<blas_impl>::FrobeniusP_PP()
     {   
-        if (tmp_.size() == 0)
+        if (this->grid_msp.size() == 0)
         {
-            tmp_ = Matrix<float>(this->P_.shape());
-            tmp_vec_ = Vector<double>(this->P_diag_.size());
+            this->grid_msp = Vector<float>(this->cudart_->gridSize(this->P2_.size() ,1));
         }
-
-        CopyVectors(*(this->cudart_), this->P_diag_, this->tmp_vec_);
-        CopyVectors(*(this->cudart_), this->P_, this->tmp_);
-        
-
-        AddVectors(*(this->cudart_), -1, P2_diag_, tmp_vec_);
-        AddVectors(*(this->cudart_), -1, P2_, tmp_);
-        //this->cudart_->synchronize();
-        double norm = static_cast<double> (Frobenius_(tmp_)+Frobenius_(tmp_vec_));
+        double norm = FrobeniusNorm(*(this->cudart_), this->P_, this->P2_, this->grid_msp);
+        norm += FrobeniusNorm(*(this->cudart_), this->P_diag_, this->P2_diag_, this->grid_v);
 
         return norm;
     }
@@ -163,31 +171,11 @@ namespace Purification
     template<typename blas_impl>
     double PolynomialFactory2<blas_impl>::TraceP_PP()
     {   
-        return static_cast<double>(this->ComputeTrace_(tmp_vec_));
+        return static_cast<double>(this->ComputeTrace_(this->P_diag_)) - static_cast<double>(this->ComputeTrace_(this->P2_diag_));
     }
 
 
     #ifdef _CUDA
-    template<>
-    double PolynomialFactory2<gpu_BLAS>::Frobenius_(const Matrix<float>& off_diag)
-    {
-         if (grid_msp.size() == 0)
-        {
-            grid_msp = Vector<float>(cudart_->gridSize(off_diag.size() ,1));
-        }
-        return static_cast<double> (FrobeniusNorm(*(this->cudart_), off_diag, grid_msp));
-    };
-
-    template<>
-    double PolynomialFactory2<gpu_BLAS>::Frobenius_(const Vector<double>& diag)
-    {
-         if (grid_m.size() == 0)
-        {
-            grid_m = Vector<double>(cudart_->gridSize(diag.size() ,1));
-            
-        }
-        return static_cast<double> (FrobeniusNorm(*(this->cudart_), diag, grid_m));
-    };
 
     template class PolynomialFactory2<gpu_BLAS>;
     #endif

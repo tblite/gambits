@@ -7,6 +7,7 @@ namespace Purification
         {
             timer_ = timer;
             ndim_ = ndim;
+            cudart_ = blas_rt;
         };
     template<typename blas_impl>
     PolynomialFactory<blas_impl>::~PolynomialFactory()

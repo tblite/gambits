@@ -19,7 +19,12 @@ namespace Purification
         double errIdemp = 1.e10; // initialize to something large
 
         int nmatmul = 0;
-
+        if constexpr (!std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value)
+        {
+            if (poly->mp_rt_)   
+                poly->mp_rt_->fast_mode = true; // enable mixed precision for GPU BLAS
+        }
+        
         // ------ TC2
         // run purification cycles
         for (int ip = 0; ip < ctx->maxiter; ip++)
@@ -30,9 +35,17 @@ namespace Purification
             // compute idempotency error via trace
             errIdemp = tracePP - traceP;
             // are we converged?
+            
             if ((errIdemp * errIdemp) < ctx->thrPP * ctx->thrPP)
                 break;
-
+            if  constexpr (!std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value)
+            {
+                if (abs(errIdemp) < 1.0 && poly->mp_rt_)
+                {
+                    poly->mp_rt_->fast_mode = false;
+                }
+            }
+            
             // --- now purify/reset P
             if (traceP < elnum)
             {
@@ -64,7 +77,11 @@ namespace Purification
         }
         timer_->pop();
         double errIdemp = 1.e10; // initialize to something large
-
+        if constexpr (!std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value)
+        {
+            if (poly->mp_rt_)   
+                poly->mp_rt_->fast_mode = true; // enable mixed precision for GPU BLAS
+        }
         int nmatmul = 0;
         double traceP = poly->GetTraceP();
         
@@ -79,6 +96,13 @@ namespace Purification
             errIdemp = traceP -tracePP;
             if ((errIdemp * errIdemp) < ctx->thrPP * ctx->thrPP)
                 break;
+            if  constexpr (!std::is_same<blas_impl, cpuBLAS::cpu_BLAS>::value)
+            {
+                if (abs(errIdemp) < 1.0 && poly->mp_rt_)
+                {
+                    poly->mp_rt_->fast_mode = false;
+                }
+            }
             // --- now purify/reset P
             if (traceP < elnum)
             {   
@@ -118,7 +142,6 @@ namespace Purification
     template<typename blas_impl>
     void SP2NiklassonAccelerated<blas_impl>::EigenvalueBounds()
     {
-        int i = this->iter_;
         double x1 = 1, x2 = 1, x3 = 0, x4 = 0;
         
         double trace_i, frob_i;

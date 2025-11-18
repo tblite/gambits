@@ -4,7 +4,7 @@ namespace Purification
 {
     template<typename blas_impl>
     AOMOTransformer<blas_impl>::AOMOTransformer(const int ndim, std::shared_ptr<Run>& blas_rt, std::shared_ptr<Timer>& timer) :
-    ndim_{ndim}
+    ndim_{ndim}, X_(Shape{ndim, ndim})
     {
         timer_ = timer;   
     };

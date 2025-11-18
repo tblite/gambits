@@ -12,12 +12,12 @@ namespace Purification
         using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
         template <typename U>
         using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
-
+        template <typename high>
+        using Matrix_ = typename TensorFactory<blas_impl>::template MixedPrecisionMatrix<high>;
     protected:
         using PolynomialFactory<blas_impl>::timer_;
         Matrix<T> P_;
 
-        std::shared_ptr<Run> cudart_;
         Vector<T> grid_v;
         Vector<T> grid_m;
         double traceP_ = 0;
@@ -66,7 +66,8 @@ namespace Purification
         using Matrix = typename TensorFactory<blas_impl>::template Matrix<U>;
         template <typename U>
         using Vector = typename TensorFactory<blas_impl>::template Vector<U>;
-
+        template <typename high>
+        using Matrix_ = typename TensorFactory<blas_impl>::template MixedPrecisionMatrix<high>;
        
 
     public:

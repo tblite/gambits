@@ -23,7 +23,7 @@ namespace Mixers
     Mixer *SetupDIIS(ContextType* ctx, const int ndim, const int memory, const double alpha, const double *overlap, const int nao, DIISRunmode runmode, const Precision io_prec, Precision int_prec)
     {
 
-        Mixer * ptr;
+        Mixer * ptr = nullptr;
 
         if (runmode == DIIS_RUNMODE_DEFAULT)
         {
@@ -71,7 +71,11 @@ namespace Mixers
             #endif
 
         }
-
+        if (ptr == nullptr)
+        {
+            ctx->error("Failed to create DIIS mixer with the given precision settings.");
+            return nullptr;
+        }
         ptr->SetOverlap(ctx, overlap);
 
         return ptr;

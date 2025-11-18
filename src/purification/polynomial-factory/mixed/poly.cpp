@@ -18,7 +18,6 @@ namespace Purification
     P_(Shape(ndim, ndim)),
     P_diag_(ndim)
     {
-        cudart_ = blas_rt;
     };
 
     #ifdef _CUDA

@@ -15,7 +15,7 @@ namespace Purification
     int PureAO2MO()
     {
 
-        using MyMatrix = lahva::gpu::Matrix<double, CudaHostAllocator<double>, CudaDeviceAsyncAllocator<double>>;
+        using MyMatrix = TensorFactory<gpu_BLAS>::template MixedPrecisionMatrix<double>;
         MyMatrix Fock(Shape(6,6), {
             -0.6499886623, 0.006696532426, 0.006696532426, 2.994921055e-17, -0.6712840153, -0.6712840153, 
 0.006696532426, -0.4409779322, -0.000484988072, -3.096750274e-19, -0.3956632778, -0.004199771993, 
@@ -96,12 +96,12 @@ namespace Purification
 
     };
 
-    int AO2MOIncremental()
+    int AO2MOIncremental(bool mp)
     {
 
        
         std::cout << "Incremental AO2MO transformation" << std::endl;
-        using MyMatrix = lahva::gpu::Matrix<double, CudaHostAllocator<double>, CudaDeviceAsyncAllocator<double>>;
+        using MyMatrix = TensorFactory<gpu_BLAS>::template MixedPrecisionMatrix<double>;
         MyMatrix Fock(Shape(6,6), {
             -0.7060073861, 0.00100582629, 0.00100582629, 1.515310946e-17, -0.6974910227, -0.6974910227, 
 0.00100582629, -0.5216155424, -0.0001995297902, 4.938107034e-20, -0.420424852, -0.002596970583, 
@@ -145,11 +145,22 @@ namespace Purification
 
         std::shared_ptr<CudaRuntime> blas_rt = std::make_shared<CudaRuntime>(true);
         std::shared_ptr<lahva::Timer> timer = std::make_shared<lahva::CPUTimer>();
-        
+        std::unique_ptr<AOMOTransformerIncremental<BLASwrap::gpuBLAS::gpu_BLAS>> transformer;
+        if (mp)
+        {
+            std::cout << "Using Mixed Precision Incremental AO2MO Transformer" <<  std::endl;
+            std::shared_ptr<BLASwrap::gpuBLAS::MPRuntime> mp_rt = std::make_shared<BLASwrap::gpuBLAS::MPRuntime>();
+            mp_rt->fast_mode = true;
+            transformer = std::make_unique<AOMOTransformerIncremental<BLASwrap::gpuBLAS::gpu_BLAS>>(6, blas_rt, timer, true, mp_rt);
+        }
+        else
+        {
+            std::cout << "Using Double Precision Incremental AO2MO Transformer" <<  std::endl;
+            transformer = std::make_unique<AOMOTransformerIncremental<BLASwrap::gpuBLAS::gpu_BLAS>>(6, blas_rt, timer, true);
+        }
 
-        AOMOTransformerIncremental<BLASwrap::gpuBLAS::gpu_BLAS> transformer(6, blas_rt, timer, true);
-        transformer.SetTransformationMatrix(X.data());
-        transformer.TransformAO2MO(Fock);
+        transformer->SetTransformationMatrix(X.data());
+        transformer->TransformAO2MO(Fock);
 
         Fock.copy2host(*blas_rt);
         blas_rt->synchronize();
@@ -164,7 +175,7 @@ namespace Purification
             std::cout << "pure AO2MO transformation passed." << std::endl;
         }
 
-        transformer.TransformMO2AO(DensMO);
+        transformer->TransformMO2AO(DensMO);
         ScaleVector(*blas_rt, 2.0, DensMO);
         DensMO.copy2host(*blas_rt);
         blas_rt->synchronize();
@@ -213,7 +224,7 @@ namespace Purification
 -2.460985114e-17, -0.01278743318, -2.544776323e-17, 2.621071731e-17, 3.149504478e-18, 0.0001635451943
         }, true);
 
-        transformer.TransformAO2MO(Fock);
+        transformer->TransformAO2MO(Fock);
 
         Fock.copy2host(*blas_rt);
         blas_rt->synchronize();
@@ -228,7 +239,7 @@ namespace Purification
             std::cout << "Incremental AO2MO transformation passed." << std::endl;
         }
 
-        transformer.TransformMO2AO(DensMO);
+        transformer->TransformMO2AO(DensMO);
         ScaleVector(*blas_rt, 2.0, DensMO);
         DensMO.copy2host(*blas_rt);
         
@@ -253,6 +264,8 @@ int main()
 {
     int stat = 0;
     stat += Purification::PureAO2MO();
-    stat += Purification::AO2MOIncremental();
+    stat += Purification::AO2MOIncremental(false);
+    stat += Purification::AO2MOIncremental(true);
+    
     return stat;
 }

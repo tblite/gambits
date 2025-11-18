@@ -13,7 +13,7 @@ endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/gambits-utils.cmake")
 
-gambits_find_package("${_lib}" "${${_pkg}_FIND_METHOD}" "${_url}" "v0.1.1")
+gambits_find_package("${_lib}" "${${_pkg}_FIND_METHOD}" "${_url}" "v0.2.0")
 
 if(DEFINED "_${_pkg}_FIND_METHOD")
   unset("${_pkg}_FIND_METHOD")

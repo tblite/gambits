@@ -47,6 +47,9 @@ namespace Purification
         timer_ = std::make_shared<CPUTimer>();
         timer_->push("Setup");
         blas_rt_ = std::make_shared<CudaRuntime>(ndim, 10, true);
+        blas_rt_->setCriticalMemoryRatio(0.30);
+        timer_->pop();
+        timer_->push("Create Purification");
         // blas_rt_->createStream();
         bool fast_ao_mo = true;
         if (blas_rt_->device_id() == -1)
@@ -57,7 +60,8 @@ namespace Purification
                 throw std::runtime_error("Not enough GPU memory.");
         }
         guess_ = std::make_shared<GershgorinGPU>(ndim, blas_rt_);
-
+        timer_->pop();
+        timer_->push("Create AO-MO Transformer");
         switch (Precision)
         {
         case PURIFICATION_PRECISION_FP32:
@@ -69,8 +73,14 @@ namespace Purification
             this->SetScheme<double>(Type);
             break;
         case PURIFICATION_PRECISION_MIXED:
-            trafo_ = std::make_unique<AOMOTransformerIncremental<gpuBLAS::gpu_BLAS>>(ndim, blas_rt_, timer_, fast_ao_mo);
+            trafo_ = std::make_unique<AOMOTransformerIncremental<gpuBLAS::gpu_BLAS>>(ndim, blas_rt_, timer_, fast_ao_mo, this->mp_rt_);
             this->SetSchemeMixed(Type);
+            break;
+        case PURIFICATION_PRECISION_MIXED_FP16:
+            this->mp_rt_ = std::make_shared<gpuBLAS::MPRuntime>();
+            trafo_ = std::make_unique<AOMOTransformerIncremental<gpuBLAS::gpu_BLAS>>(ndim, blas_rt_, timer_, fast_ao_mo, this->mp_rt_);
+            this->SetSchemeMixed(Type);
+            this->poly_->mp_rt_ = this->mp_rt_;
             break;
         }
         timer_->pop();
