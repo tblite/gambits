@@ -83,7 +83,7 @@ else()
 
   find_package(BLAS REQUIRED GLOBAL)
 
-  if("${BLAS_LIBRARIES}" MATCHES "intel")
+  if("${BLAS_LIBRARIES}" MATCHES "mkl")
     list(APPEND PRE_FLAGS "W_MKL")
   endif()
 
