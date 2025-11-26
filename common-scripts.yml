@@ -2,7 +2,7 @@
   script:
     - echo "Building the code..."
     - echo $SINGULARITY_NAME
-    - python3 -m pip install ninja meson==1.4.0 cmake
+    - python3 -m pip install --force-reinstall ninja meson==1.4.0 cmake
     - export PATH=~/.local/bin:$PATH
 
 .gpu_prep:
